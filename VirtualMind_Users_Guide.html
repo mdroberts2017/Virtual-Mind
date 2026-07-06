@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Mind — User's Guide</title>
+<style>
+  :root {
+    --ink: #1a1e2e;
+    --panel: #222739;
+    --line: #333a55;
+    --text: #eef1fa;
+    --dim: #aab1cc;
+    --faint: #7d84a6;
+    --synapse: #8c9afa;
+    --attention: #eebe6e;
+    --memory: #6fd4b9;
+    --font-display: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--ink); color: var(--text);
+    font-family: var(--font-body); font-size: 14.5px; line-height: 1.65;
+  }
+  .page { max-width: 820px; margin: 0 auto; padding: 28px 24px 60px; }
+
+  .masthead {
+    display: flex; align-items: center; gap: 20px;
+    border-bottom: 2px solid var(--line); padding-bottom: 18px; margin-bottom: 8px;
+  }
+  .masthead img { border-radius: 10px; border: 1px solid var(--line); }
+  .masthead h1 { font-family: var(--font-display); font-weight: normal; font-size: 30px; }
+  .masthead h1 em { color: var(--synapse); font-style: normal; }
+  .masthead .sub { color: var(--dim); font-size: 13.5px; margin-top: 2px; }
+  .print-btn {
+    margin-left: auto; align-self: flex-start;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    color: var(--text); font-size: 13px; padding: 8px 16px; cursor: pointer; white-space: nowrap;
+  }
+  .print-btn:hover { border-color: var(--synapse); }
+  .print-btn:focus-visible { outline: 2px solid var(--synapse); }
+
+  h2 {
+    font-family: var(--font-display); font-weight: normal; font-size: 21px;
+    color: var(--text); margin: 30px 0 10px;
+    border-bottom: 1px solid var(--line); padding-bottom: 5px;
+  }
+  h3 { font-size: 15px; color: var(--attention); margin: 18px 0 6px; font-weight: 600; }
+  p { color: var(--dim); margin-bottom: 10px; }
+  b, strong { color: var(--text); font-weight: 600; }
+  code { font-family: var(--font-mono); font-size: 12.5px; color: var(--synapse); }
+  em { color: var(--text); }
+
+  table { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--text); background: var(--panel); font-weight: 600; }
+  td { color: var(--dim); }
+  td:first-child { white-space: nowrap; color: var(--text); }
+
+  .lesson {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; margin: 12px 0;
+  }
+  .lesson h3 { margin-top: 0; }
+  .lesson .step { color: var(--dim); margin: 4px 0; padding-left: 20px; position: relative; }
+  .lesson .step::before { content: "▸"; position: absolute; left: 4px; color: var(--memory); }
+  .lesson .watch { color: var(--memory); font-size: 13px; margin-top: 8px; }
+  .lesson .watch::before { content: "Watch for: "; color: var(--text); font-weight: 600; }
+  .lesson .concept { color: var(--attention); font-size: 13px; margin-top: 4px; }
+  .lesson .concept::before { content: "The idea: "; color: var(--text); font-weight: 600; }
+
+  .tip {
+    border-left: 3px solid var(--attention); background: var(--panel);
+    padding: 8px 14px; margin: 12px 0; font-size: 13.5px; color: var(--dim);
+  }
+
+  footer {
+    margin-top: 40px; border-top: 1px solid var(--line); padding-top: 14px;
+    font-size: 12px; color: var(--faint);
+  }
+  footer a { color: var(--synapse); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ---------- print ---------- */
+  @media print {
+    :root { --ink: #ffffff; --panel: #f4f5f9; --line: #b9bdcc;
+            --text: #14172a; --dim: #333a52; --faint: #5a6078;
+            --synapse: #2f3da8; --attention: #8a5c0c; --memory: #0b6b55; }
+    body { background: #fff; font-size: 12px; }
+    .page { max-width: none; padding: 0; }
+    .print-btn { display: none; }
+    h2 { break-after: avoid; }
+    .lesson, table { break-inside: avoid; }
+    a[href]::after { content: " (" attr(href) ")"; font-size: 10px; color: var(--faint); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <img src="data:image/jpeg;base64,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" alt="My Giant Brain logo" width="84" height="84">
+    <div>
+      <h1><em>Virtual Mind</em> — User's Guide</h1>
+      <div class="sub">A simulated intelligence you can watch think · by Michael Roberts</div>
+    </div>
+    <button class="print-btn" onclick="window.print()">Print this guide</button>
+  </div>
+
+  <h2>1 · What is a Virtual Mind?</h2>
+  <p>The Virtual Mind is a working simulation of intelligence, built by following Michael Scaramozzino's
+  methodology from <em>A Method for Simulating Intelligence by Programming a Virtual Mind</em>. Instead of
+  training a statistical model on data, it <b>constructs a mind out of parts</b> — the way you might build a
+  machine — and lets intelligent-seeming behavior <em>emerge</em> from how those parts interact.</p>
+  <p>The mind is assembled in eight layers, each one built on top of the last:</p>
+  <table>
+    <tr><th>Layer</th><th>What it adds</th></tr>
+    <tr><td>1 · Stack</td><td>The basic container thoughts wait in. Its <em>random</em> mode is the seed of spontaneity — the mind can surprise you.</td></tr>
+    <tr><td>2 · Activities</td><td>Behaviors that can be added or removed while the mind is running.</td></tr>
+    <tr><td>3 · Thoughts</td><td>Ideas organized by topic and linked by weighted <b>synapses</b> into a ThoughtWeb. One thought leads to another along the strongest links.</td></tr>
+    <tr><td>4 · Consciousness</td><td>Attention (a spotlight on one thought), a <b>working memory of 7 items</b>, and awareness states from <em>idle</em> to <em>reflective</em>.</td></tr>
+    <tr><td>5 · Learning</td><td>Rewarded connections strengthen; repeated sequences become recognized patterns.</td></tr>
+    <tr><td>6 · Memory</td><td>Three long-term stores: <b>episodic</b> (events), <b>semantic</b> (facts), <b>procedural</b> (skills). Memories strengthen with recall and fade if unused.</td></tr>
+    <tr><td>7 · Emotion</td><td>A mood with two dials — pleasant↔unpleasant and calm↔excited. Emotional moments make stronger memories.</td></tr>
+    <tr><td>8 · The mind itself</td><td>Perception and the full cognitive cycle: <em>perceive → feel → attend → think → recall → learn → respond</em>.</td></tr>
+  </table>
+  <p>Nothing in the program "knows" how to converse. What you see is those eight simple mechanisms
+  running together — which is exactly what makes it a good teaching instrument.</p>
+
+  <h2>2 · Getting started</h2>
+  <p>Open <code>VirtualMind.html</code> in any web browser (double-click the file). Everything runs on your
+  computer; no internet connection is used and nothing is installed. The mind starts as a newborn: seven
+  innate thoughts, no memories, neutral mood.</p>
+  <p>The screen has four tabs, plus a <b>Theme</b> button (top right of the tab bar) that cycles four color
+  schemes: Dusk, Green console, Light, and High contrast.</p>
+  <table>
+    <tr><th>Tab</th><th>What it shows</th></tr>
+    <tr><td>Mind</td><td>The live dashboard — the ThoughtWeb, consciousness and emotion panels, and the box where you talk to the mind.</td></tr>
+    <tr><td>Memory</td><td>Browsers for everything the mind has stored: episodes, facts, skills, and patterns.</td></tr>
+    <tr><td>Tests</td><td>A built-in verification suite (123 checks) proving every layer works.</td></tr>
+    <tr><td>About</td><td>Credits, license, and a technical summary of the architecture.</td></tr>
+  </table>
+
+  <h2>3 · The Mind tab, piece by piece</h2>
+  <h3>The ThoughtWeb (large panel)</h3>
+  <p>Every dot is a thought; every line is a synapse, drawn heavier the stronger it is. Blue dots are the
+  seven innate thoughts; green dots are thoughts the mind acquired from talking with you. The <b>amber halo</b>
+  is attention — whatever the mind is focused on right now. A flash means a thought just fired.
+  <b>Click any dot</b> to fire that thought yourself.</p>
+  <h3>Talking to the mind</h3>
+  <p>Type a sentence in the input box and press Enter. The mind extracts the meaningful words as concepts,
+  reacts emotionally to the tone, connects the concepts together, recalls anything related, learns, and
+  answers in its own voice (the italic line above the input). The <b>event log</b> at the bottom narrates
+  every stage of the cycle.</p>
+  <h3>Consciousness panel</h3>
+  <p>Shows the current awareness state, the focus of attention with its intensity, and the seven working-memory
+  slots. Watch the slots fill as you talk — and watch old items get pushed out when it's full.</p>
+  <h3>Emotion panel</h3>
+  <p>Two gauges: <b>valence</b> (unpleasant ← 0 → pleasant) and <b>arousal</b> (calm → excited), plus tags for
+  active emotions. Emotions fade back toward neutral over time.</p>
+  <h3>Controls</h3>
+  <table>
+    <tr><th>Control</th><th>What it does</th></tr>
+    <tr><td>Send stimulus</td><td>Runs one full cognitive cycle on your sentence (Enter does the same).</td></tr>
+    <tr><td>Auto-ruminate</td><td>The mind thinks on its own every few seconds: stray thoughts, revisited memories, fading emotions. Click again to stop.</td></tr>
+    <tr><td>Sleep / consolidate</td><td>Moves working memory and recent experiences into long-term episodic storage, and turns well-worn patterns into facts.</td></tr>
+    <tr><td>Save mind</td><td>Downloads the complete state of the mind as a <code>.mind.json</code> file.</td></tr>
+    <tr><td>Load mind</td><td>Restores a saved mind — memories, mood, and all.</td></tr>
+    <tr><td>Reset mind</td><td>Erases everything and returns to the newborn state (asks for confirmation first).</td></tr>
+  </table>
+
+  <h2>4 · Teaching with the Virtual Mind</h2>
+  <p>The Virtual Mind's chief classroom virtue is that <b>every cognitive concept is visible while it
+  happens</b>. Below are six ready-to-run demonstrations, each a few minutes long. They work for psychology
+  and computer-science students alike, and each maps to a named concept from the cognitive literature.
+  Start each lesson from a fresh mind (<b>Reset mind</b>) unless noted.</p>
+
+  <div class="lesson">
+    <h3>Lesson 1 — Working memory has a capacity (Miller's Law)</h3>
+    <div class="step">Type a long, varied sentence, e.g. <em>"the fox crossed the river near the mountain village at sunset carrying silver"</em>.</div>
+    <div class="step">Look at the working-memory slots, then send another distinct sentence.</div>
+    <div class="watch">the seven slots fill, then the least salient items get evicted to make room.</div>
+    <div class="concept">short-term memory holds about 7 ± 2 items (Miller, 1956); new information competes for limited space.</div>
+  </div>
+
+  <div class="lesson">
+    <h3>Lesson 2 — Neurons that fire together, wire together (Hebbian learning)</h3>
+    <div class="step">Send <em>"the forest is calm"</em>, then <em>"the forest river is calm"</em>, then <em>"walking the calm forest"</em>.</div>
+    <div class="step">Watch the ThoughtWeb between each message.</div>
+    <div class="watch">green nodes for <em>forest</em>, <em>calm</em>, <em>river</em> appear and the lines between them thicken with each repetition.</div>
+    <div class="concept">associations strengthen through co-occurrence — the basis of Hebbian learning and of the mind's growing "personality."</div>
+  </div>
+
+  <div class="lesson">
+    <h3>Lesson 3 — Episodic memory and cued recall</h3>
+    <div class="step">Tell the mind three small "events": <em>"today we visited the museum"</em>, <em>"the museum had a dinosaur"</em>, <em>"we ate lunch by the fountain"</em>.</div>
+    <div class="step">Later (after other chatter), send <em>"do you remember the museum"</em>.</div>
+    <div class="watch">a <b>[recall]</b> line in the log, and the mind's reply beginning "It reminds me of something…". On the Memory tab, the recalled episode's strength has grown and shows "recalled ×1".</div>
+    <div class="concept">memories are retrieved by cue, and each retrieval strengthens them (the rehearsal effect).</div>
+  </div>
+
+  <div class="lesson">
+    <h3>Lesson 4 — Emotion shapes memory</h3>
+    <div class="step">Send a neutral sentence: <em>"the report sits on the desk"</em>. Note its importance on the Memory tab.</div>
+    <div class="step">Now send an emotional one: <em>"Danger! The terrible fire is spreading, run!"</em> and compare.</div>
+    <div class="watch">the mood chip turns <em>agitated</em>, the arousal gauge jumps, and the frightening episode is stored with visibly higher importance and strength.</div>
+    <div class="concept">emotional arousal flags experiences as significant — why we remember dramatic moments better than mundane ones.</div>
+  </div>
+
+  <div class="lesson">
+    <h3>Lesson 5 — Pattern learning takes repetition</h3>
+    <div class="step">Send the same short sentence three times, e.g. <em>"rain brings mud"</em> (check the Memory tab's pattern panel after each).</div>
+    <div class="watch">the pattern appears at "seen ×1", "×2", then flips to <b>learned</b> at ×3 — and after a <b>Sleep / consolidate</b>, it becomes a semantic fact (<em>rain —leadsTo→ mud</em>).</div>
+    <div class="concept">one exposure is an event; repetition makes a pattern; consolidation turns patterns into knowledge.</div>
+  </div>
+
+  <div class="lesson">
+    <h3>Lesson 6 — Forgetting, rumination, and sleep</h3>
+    <div class="step">Have a short varied conversation (5–6 sentences), then turn on <b>Auto-ruminate</b> and simply watch for a minute or two.</div>
+    <div class="watch">the mind muses on its own ("…thinking back on…"), emotions drift back to neutral, and eventually the log reports weak memories fading. Press <b>Sleep / consolidate</b> and watch working memory empty into episodic storage.</div>
+    <div class="concept">forgetting is selective — unimportant, unrehearsed memories decay first — and consolidation during rest converts short-term experience into long-term memory.</div>
+  </div>
+
+  <div class="tip"><b>Classroom tips:</b> project the app and have students predict what will happen before each
+  step — the log then confirms or refutes the prediction. Use <b>Save mind</b> at the end of a session so next
+  class can <b>Load mind</b> and ask "what does it remember about last week?" Two students can also raise two
+  differently-treated minds from the same starting sentences and compare their ThoughtWebs.</div>
+
+  <h2>5 · The Memory tab</h2>
+  <p>Four browsers, one per store: <b>Episodic</b> (each event with its time, importance, strength bar, and
+  recall count), <b>Semantic</b> (facts as concept —relation→ concept triples), <b>Procedural</b> (skills with
+  proficiency, practice count, and an <em>automated</em> badge once mastered), and <b>Recognized patterns</b>
+  (sequences with how often they've been seen). It refreshes each time you open the tab.</p>
+
+  <h2>6 · The Tests tab</h2>
+  <p>Press <b>Run all tests</b> to execute 123 checks covering every layer, from stack ordering to
+  save/load round-trips. They run against a separate, throwaway mind — your running mind is untouched.
+  A fully green result is the expected state; it's also a quick way to verify the file after copying it
+  to a new machine.</p>
+
+  <h2>7 · Quick reference</h2>
+  <table>
+    <tr><th>I want to…</th><th>Do this</th></tr>
+    <tr><td>Talk to the mind</td><td>Type in the input box on the Mind tab, press Enter</td></tr>
+    <tr><td>Fire a thought by hand</td><td>Click its dot in the ThoughtWeb</td></tr>
+    <tr><td>Let it think alone</td><td>Auto-ruminate</td></tr>
+    <tr><td>Store the day's experience</td><td>Sleep / consolidate</td></tr>
+    <tr><td>Keep a mind for later</td><td>Save mind → keep the .mind.json file</td></tr>
+    <tr><td>Continue a saved mind</td><td>Load mind → choose the file</td></tr>
+    <tr><td>Start over</td><td>Reset mind (or reload the page)</td></tr>
+    <tr><td>Change colors</td><td>Theme button, right of the About tab</td></tr>
+    <tr><td>See what it knows</td><td>Memory tab</td></tr>
+    <tr><td>Verify the software</td><td>Tests tab → Run all tests</td></tr>
+  </table>
+
+  <h2>8 · Glossary</h2>
+  <table>
+    <tr><td>Thought</td><td>A named idea in the mind, shown as a dot in the ThoughtWeb.</td></tr>
+    <tr><td>Synapse</td><td>A weighted, one-way link between two thoughts; stronger links are followed first.</td></tr>
+    <tr><td>ThoughtWeb</td><td>The whole network of thoughts and synapses.</td></tr>
+    <tr><td>Attention</td><td>The single thought under the spotlight, with an intensity from 0 to 1.</td></tr>
+    <tr><td>Working memory</td><td>The seven-slot short-term buffer of currently active concepts.</td></tr>
+    <tr><td>Episodic memory</td><td>Long-term storage of events ("what happened").</td></tr>
+    <tr><td>Semantic memory</td><td>Long-term storage of facts ("what is true").</td></tr>
+    <tr><td>Procedural memory</td><td>Long-term storage of skills ("how to do things").</td></tr>
+    <tr><td>Valence / arousal</td><td>The two dials of mood: pleasantness and energy.</td></tr>
+    <tr><td>Consolidation</td><td>Moving short-term experience into long-term memory, as in sleep.</td></tr>
+    <tr><td>Cognitive cycle</td><td>The fixed sequence the mind runs on every stimulus: perceive → feel → attend → think → recall → learn → respond.</td></tr>
+  </table>
+
+  <footer>
+    Virtual Mind · Author: Michael Roberts · © 2026 Michael Roberts · MIT open source license ·
+    <a href="https://www.mygiantbrain.com" target="_blank" rel="noopener">www.mygiantbrain.com</a> ·
+    <a href="https://www.krellstudios.com" target="_blank" rel="noopener">www.krellstudios.com</a><br>
+    Based on Michael Scaramozzino's <em>A Method for Simulating Intelligence by Programming a Virtual Mind</em>.
+    Guide revision: July 6, 2026.
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Mind — Simulated Intelligence</title>
+<style>
+  :root, body[data-theme="dusk"] {
+    --ink: #1a1e2e;
+    --panel: #222739;
+    --panel-2: #262c42;
+    --line: #333a55;
+    --text: #eef1fa;
+    --dim: #aab1cc;
+    --faint: #7d84a6;
+    --synapse: #8c9afa;
+    --attention: #eebe6e;
+    --memory: #6fd4b9;
+    --negative: #e88585;
+    --font-display: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  /* Vintage green console — phosphor terminal */
+  body[data-theme="green"] {
+    --ink: #041407;
+    --panel: #072112;
+    --panel-2: #0a2c18;
+    --line: #14512b;
+    --text: #56fc86;
+    --dim: #3cd168;
+    --faint: #27994a;
+    --synapse: #35e06b;
+    --attention: #ffb000;
+    --memory: #8dffbc;
+    --negative: #ff8552;
+    --font-body: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --font-display: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  /* Light background */
+  body[data-theme="light"] {
+    --ink: #f3f4f8;
+    --panel: #ffffff;
+    --panel-2: #eceef5;
+    --line: #c6cadb;
+    --text: #21263c;
+    --dim: #4d5470;
+    --faint: #7b819c;
+    --synapse: #3a4ac4;
+    --attention: #a56f10;
+    --memory: #0e7c63;
+    --negative: #bb3535;
+  }
+  /* High contrast */
+  body[data-theme="contrast"] {
+    --ink: #000000;
+    --panel: #000000;
+    --panel-2: #101010;
+    --line: #9a9a9a;
+    --text: #ffffff;
+    --dim: #ffffff;
+    --faint: #d0d0d0;
+    --synapse: #00d9ff;
+    --attention: #ffd400;
+    --memory: #00e676;
+    --negative: #ff5252;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; align-items: baseline; gap: 18px;
+    padding: 14px 20px 10px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-family: var(--font-display);
+    font-size: 21px; font-weight: normal; letter-spacing: 0.4px;
+  }
+  header h1 em { color: var(--synapse); font-style: normal; }
+  .vitals { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; margin-left: auto; }
+  .vital { font-family: var(--font-mono); font-size: 11.5px; color: var(--dim); }
+  .vital b { color: var(--text); font-weight: 600; }
+  .mood-chip {
+    font-family: var(--font-mono); font-size: 11.5px;
+    padding: 2px 10px; border-radius: 20px;
+    border: 1px solid var(--line); color: var(--attention);
+  }
+
+  /* ---------- tabs ---------- */
+  nav { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  nav button {
+    background: none; border: none; color: var(--dim);
+    font-family: var(--font-body); font-size: 13px;
+    padding: 9px 14px; cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--text); border-bottom-color: var(--synapse); }
+  nav button:focus-visible { outline: 2px solid var(--synapse); outline-offset: -2px; }
+  #btn-theme {
+    margin-left: 12px;
+    color: var(--dim);
+    font-family: var(--font-mono); font-size: 11.5px;
+  }
+  #btn-theme::before { content: "◑ "; color: var(--attention); }
+  #btn-theme:hover { color: var(--text); }
+
+  /* ---------- layout ---------- */
+  .tabpage { flex: 1; overflow: hidden; display: none; }
+  .tabpage.active { display: flex; }
+  #page-mind { flex-direction: column; }
+  .mind-grid {
+    flex: 1; display: grid; overflow: hidden;
+    grid-template-columns: 1fr 320px;
+    grid-template-rows: 1fr auto;
+    gap: 12px; padding: 12px 20px;
+  }
+  .web-panel {
+    grid-row: 1 / 3;
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px;
+    position: relative; overflow: hidden; min-height: 260px;
+  }
+  #thoughtweb { width: 100%; height: 100%; display: block; }
+  .web-label {
+    position: absolute; top: 10px; left: 14px;
+    font-family: var(--font-mono); font-size: 10.5px;
+    letter-spacing: 1.5px; color: var(--faint); text-transform: uppercase;
+    pointer-events: none;
+  }
+  .web-hint {
+    position: absolute; bottom: 10px; left: 14px;
+    font-size: 11.5px; color: var(--faint); pointer-events: none;
+  }
+
+  .side-col { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; grid-row: 1 / 3; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .panel h2 {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--faint); margin-bottom: 9px;
+  }
+  .kv { display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; }
+  .kv span:first-child { color: var(--dim); }
+  .kv span:last-child { font-family: var(--font-mono); font-size: 11.5px; }
+
+  /* working memory slots */
+  .wm-slots { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .wm-slot {
+    font-family: var(--font-mono); font-size: 11.5px;
+    border: 1px dashed var(--line); border-radius: 4px;
+    padding: 3px 8px; color: var(--faint);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .wm-slot.filled { border-style: solid; color: var(--text); background: var(--panel-2); }
+  .wm-slot .sal { color: var(--memory); }
+
+  /* mood gauges */
+  .gauge { margin: 7px 0 3px; }
+  .gauge-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+  .gauge-track { height: 6px; background: var(--ink); border-radius: 3px; position: relative; overflow: hidden; }
+  .gauge-fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; transition: all 0.5s ease; }
+  #valence-fill { background: var(--memory); }
+  #arousal-fill { background: var(--attention); left: 0; }
+  .emotion-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; min-height: 22px; }
+  .emotion-tag {
+    font-family: var(--font-mono); font-size: 10.5px;
+    padding: 1px 8px; border-radius: 12px;
+    border: 1px solid var(--attention); color: var(--attention);
+  }
+
+  /* converse strip */
+  .converse {
+    grid-column: 1 / 3;
+    display: none;
+  }
+  .converse-row { display: flex; gap: 10px; padding: 0 20px 8px; }
+  .converse-row input {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; color: var(--text); font-family: var(--font-body);
+    font-size: 14px; padding: 9px 13px;
+  }
+  .converse-row input:focus { outline: none; border-color: var(--synapse); }
+  button.action {
+    background: var(--panel-2); border: 1px solid var(--line);
+    color: var(--text); border-radius: 6px; padding: 8px 16px;
+    font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  button.action:hover { border-color: var(--synapse); }
+  button.action:focus-visible { outline: 2px solid var(--synapse); }
+  button.action.on { border-color: var(--memory); color: var(--memory); }
+
+  .voice-strip {
+    padding: 8px 20px 4px;
+  }
+  .voice {
+    font-family: var(--font-display); font-size: 15.5px; font-style: italic;
+    color: var(--text); min-height: 24px;
+  }
+  .voice::before { content: "“"; color: var(--synapse); }
+  .voice::after { content: "”"; color: var(--synapse); }
+  .voice.empty::before, .voice.empty::after { content: ""; }
+  .voice.empty { color: var(--faint); }
+
+  /* event log */
+  .log-panel { padding: 6px 20px 12px; }
+  #eventlog {
+    height: 110px; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    font-family: var(--font-mono); font-size: 11px;
+    padding: 8px 12px; line-height: 1.65;
+  }
+  #eventlog .t { color: var(--faint); }
+  #eventlog .stage-perceive { color: var(--dim); }
+  #eventlog .stage-feel { color: var(--attention); }
+  #eventlog .stage-attend { color: var(--attention); }
+  #eventlog .stage-think { color: var(--synapse); }
+  #eventlog .stage-recall { color: var(--memory); }
+  #eventlog .stage-learn { color: var(--memory); }
+  #eventlog .stage-respond { color: var(--text); }
+  #eventlog .stage-idle { color: var(--faint); font-style: italic; }
+
+  /* ---------- memory page ---------- */
+  #page-memory, #page-tests, #page-about { flex-direction: column; overflow-y: auto; padding: 16px 20px; gap: 12px; }
+  .mem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .mem-list { max-height: 320px; overflow-y: auto; }
+  .mem-item {
+    border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 12.5px;
+  }
+  .mem-item:last-child { border-bottom: none; }
+  .mem-item .meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
+  .strength-bar { display: inline-block; height: 4px; background: var(--memory); border-radius: 2px; vertical-align: middle; }
+
+  /* ---------- tests page ---------- */
+  #testresults { font-family: var(--font-mono); font-size: 12px; }
+  .test-row { padding: 2px 0; }
+  .test-pass::before { content: "✓ "; color: var(--memory); }
+  .test-fail::before { content: "✗ "; color: var(--negative); }
+  .test-phase-head { margin: 12px 0 4px; color: var(--synapse); font-weight: 600; }
+  .test-summary { font-size: 14px; margin-bottom: 6px; }
+  .test-summary.allpass { color: var(--memory); }
+
+  /* ---------- about page ---------- */
+  .prose { max-width: 760px; }
+  .about-head {
+    display: flex; gap: 20px; align-items: flex-start;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); padding: 16px 18px; margin-bottom: 6px;
+  }
+  .about-credits { flex: 1; }
+  .about-logo {
+    border-radius: 10px; border: 1px solid var(--line);
+    flex-shrink: 0; margin-left: auto;
+  }
+  .credit-row { display: flex; gap: 10px; font-size: 12.5px; padding: 1.5px 0; }
+  .credit-row span { color: var(--faint); width: 74px; flex-shrink: 0; }
+  .credit-row b { color: var(--dim); font-weight: 500; }
+  .credit-row a { color: var(--synapse); text-decoration: none; }
+  .credit-row a:hover { text-decoration: underline; }
+  @media (max-width: 560px) {
+    .about-head { flex-direction: column-reverse; }
+    .about-logo { margin-left: 0; }
+  }
+  .prose h2 { font-family: var(--font-display); font-weight: normal; font-size: 19px; margin: 18px 0 8px; color: var(--text); }
+  .prose p { color: var(--dim); margin-bottom: 10px; font-size: 13.5px; }
+  .prose code { font-family: var(--font-mono); font-size: 12px; color: var(--synapse); }
+  .prose table { border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+  .prose td, .prose th { border: 1px solid var(--line); padding: 5px 10px; text-align: left; }
+  .prose th { color: var(--text); font-weight: 600; }
+  .prose td { color: var(--dim); }
+  .prose td code { color: var(--memory); }
+
+  /* responsive */
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .mind-grid { grid-template-columns: 1fr; grid-template-rows: 300px auto; }
+    .web-panel, .side-col { grid-row: auto; }
+    #eventlog { height: 140px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gauge-fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><em>Virtual Mind</em> — simulated intelligence</h1>
+  <div class="vitals">
+    <span class="vital">cycles <b id="v-cycles">0</b></span>
+    <span class="vital">awareness <b id="v-awareness">idle</b></span>
+    <span class="vital">thoughts <b id="v-thoughts">0</b></span>
+    <span class="vital">synapses <b id="v-synapses">0</b></span>
+    <span class="mood-chip" id="v-mood">neutral</span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-tab="mind">Mind</button>
+  <button data-tab="memory">Memory</button>
+  <button data-tab="tests">Tests</button>
+  <button data-tab="about">About</button>
+  <button id="btn-theme" title="Cycle color theme">Theme: Dusk</button>
+</nav>
+
+<!-- ============ MIND TAB ============ -->
+<div class="tabpage active" id="page-mind">
+  <div class="mind-grid">
+    <div class="web-panel">
+      <canvas id="thoughtweb"></canvas>
+      <span class="web-label">ThoughtWeb</span>
+      <span class="web-hint">nodes = thoughts · lines = synapses · halo = attention · click a node to fire it</span>
+    </div>
+    <div class="side-col">
+      <div class="panel">
+        <h2>Consciousness</h2>
+        <div class="kv"><span>Awareness</span><span id="c-awareness">idle</span></div>
+        <div class="kv"><span>Attention</span><span id="c-attention">—</span></div>
+        <div class="kv"><span>Intensity</span><span id="c-intensity">0.00</span></div>
+        <div class="kv"><span>Context</span><span id="c-context">none</span></div>
+        <h2 style="margin-top:10px">Working memory · 7 slots</h2>
+        <div class="wm-slots" id="wm-slots"></div>
+      </div>
+      <div class="panel">
+        <h2>Emotion</h2>
+        <div class="gauge">
+          <div class="gauge-label"><span>valence</span><span id="g-valence">0.00</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="valence-fill"></div></div>
+        </div>
+        <div class="gauge">
+          <div class="gauge-label"><span>arousal</span><span id="g-arousal">0.30</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="arousal-fill"></div></div>
+        </div>
+        <div class="emotion-tags" id="emotion-tags"></div>
+      </div>
+      <div class="panel">
+        <h2>Long-term memory</h2>
+        <div class="kv"><span>Episodic</span><span id="m-episodic">0</span></div>
+        <div class="kv"><span>Semantic concepts</span><span id="m-semantic">0</span></div>
+        <div class="kv"><span>Procedural skills</span><span id="m-procedural">0</span></div>
+        <div class="kv"><span>Patterns observed</span><span id="m-patterns">0</span></div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap">
+          <button class="action" id="btn-consolidate" title="Consolidate working memory and experiences into long-term storage">Sleep / consolidate</button>
+          <button class="action" id="btn-idle">Auto-ruminate: off</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Mind file</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button class="action" id="btn-save" title="Download the mind's complete state as a .mind.json file">Save mind</button>
+          <button class="action" id="btn-load" title="Restore a mind from a saved .mind.json file">Load mind</button>
+          <button class="action" id="btn-reset" title="Erase all memories, learning, and mood; return to the 7 innate thoughts">Reset mind</button>
+          <input type="file" id="file-load" accept=".json,application/json" style="display:none" aria-hidden="true">
+        </div>
+        <p style="font-size:11px; color:var(--faint); margin-top:8px">Save writes a portable JSON file; Load restores it — memories, synapses, skills, and mood included.</p>
+      </div>
+    </div>
+  </div>
+  <div class="voice-strip">
+    <div class="voice empty" id="mind-voice">The mind is quiet. Say something to it.</div>
+  </div>
+  <div class="converse-row">
+    <input type="text" id="stimulus" placeholder="Speak to the mind — e.g. “I love walking in the forest” or “Danger! Run!”" aria-label="Stimulus input">
+    <button class="action" id="btn-send">Send stimulus</button>
+  </div>
+  <div class="log-panel">
+    <div id="eventlog" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- ============ MEMORY TAB ============ -->
+<div class="tabpage" id="page-memory">
+  <div class="mem-grid">
+    <div class="panel">
+      <h2>Episodic — events in time</h2>
+      <div class="mem-list" id="list-episodic"><div class="mem-item">No episodes yet.</div></div>
+    </div>
+    <div class="panel">
+      <h2>Semantic — knowledge graph</h2>
+      <div class="mem-list" id="list-semantic"><div class="mem-item">No facts learned yet.</div></div>
+    </div>
+    <div class="panel">
+      <h2>Procedural — skills</h2>
+      <div class="mem-list" id="list-procedural"><div class="mem-item">No skills practiced yet.</div></div>
+    </div>
+    <div class="panel">
+      <h2>Recognized patterns</h2>
+      <div class="mem-list" id="list-patterns"><div class="mem-item">No patterns yet. Patterns form after a concept sequence repeats 3 times.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TESTS TAB ============ -->
+<div class="tabpage" id="page-tests">
+  <div class="panel" style="max-width:760px">
+    <h2>Verification suite — Phases 1–8</h2>
+    <p style="color:var(--dim); font-size:13px; margin-bottom:10px">
+      Runs the full 123-test suite against a fresh mind instance. The running mind on the Mind tab is not affected.
+    </p>
+    <button class="action" id="btn-runtests">Run all tests</button>
+    <div id="testresults" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ============ ABOUT TAB ============ -->
+<div class="tabpage" id="page-about">
+  <div class="prose">
+    <div class="about-head">
+      <div class="about-credits">
+        <h2 style="margin-top:0">Virtual Mind</h2>
+        <div class="credit-row"><span>Author</span><b>Michael Roberts</b></div>
+        <div class="credit-row"><span>Created</span><b>July 6, 2026</b></div>
+        <div class="credit-row"><span>Revised</span><b>July 6, 2026 (rev 2 — themes, save/load)</b></div>
+        <div class="credit-row"><span>Copyright</span><b>© 2026 Michael Roberts</b></div>
+        <div class="credit-row"><span>License</span><b>MIT open source</b></div>
+        <div class="credit-row"><span>Links</span><b><a href="https://www.mygiantbrain.com" target="_blank" rel="noopener">www.mygiantbrain.com</a> · <a href="https://www.krellstudios.com" target="_blank" rel="noopener">www.krellstudios.com</a></b></div>
+      </div>
+      <img class="about-logo" src="data:image/jpeg;base64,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" alt="My Giant Brain logo" width="112" height="112">
+    </div>
+
+    <h2>What this is</h2>
+    <p>A standalone implementation of the Virtual Mind architecture, following Michael Scaramozzino's
+    <em>A Method for Simulating Intelligence by Programming a Virtual Mind</em>. It is a direct port of an
+    eight-phase LiveCode implementation; the LiveCode behavior chain becomes the JavaScript prototype chain.
+    Everything runs locally in this one file — no network, no dependencies.</p>
+
+    <h2>The eight phases</h2>
+    <table>
+      <tr><th>Phase</th><th>Class</th><th>Provides</th></tr>
+      <tr><td>1</td><td><code>VMStack</code></td><td>FILO / FIFO / RAND stack: <code>vmPush</code>, <code>vmPop</code>, <code>vmPeek</code>, <code>vmOnStack</code>, <code>vmStackCount</code>, <code>vmClear</code>. RAND mode is the seed of spontaneity.</td></tr>
+      <tr><td>2</td><td><code>ActivityStack</code></td><td>Runtime-extensible behaviors: <code>addActivity</code>, <code>deleteActivity</code>, <code>hasActivity</code>, <code>doActivity</code> (activities may invoke activities).</td></tr>
+      <tr><td>3</td><td><code>ThoughtStack</code></td><td>Thoughts organized by package and concept, priorities, and the weighted synapse network with <code>traverseThoughtWeb</code>.</td></tr>
+      <tr><td>4</td><td><code>ConsciousnessStack</code></td><td>Five awareness states, attention focus with intensity, 7-slot working memory (Miller's Law), context stack.</td></tr>
+      <tr><td>5</td><td><code>LearningStack</code></td><td>Reinforcement over synapse weights, pattern recognition from repeated sequences, consolidation queue.</td></tr>
+      <tr><td>6</td><td><code>MemoryStack</code></td><td>Episodic, semantic (with transitive inference), and procedural memory; decay, rehearsal, and consolidation.</td></tr>
+      <tr><td>7</td><td><code>EmotionStack</code></td><td>Valence × arousal mood model, discrete emotions with decay, emotional weighting of memory importance.</td></tr>
+      <tr><td>8</td><td><code>VirtualMind</code></td><td>Perception, the full cognitive cycle (perceive → feel → attend → think → recall → learn → respond), and idle rumination driven by RAND mode.</td></tr>
+    </table>
+
+    <h2>How to use it</h2>
+    <p>Type a sentence on the Mind tab. The mind extracts concepts, appraises their emotional tone, forms and
+    connects thoughts (concepts that occur together wire together), recalls related episodes, learns, and answers
+    in its own voice. Turn on <em>Auto-ruminate</em> and it will think spontaneously between your inputs —
+    revisiting memories, letting emotions fade, occasionally consolidating. <em>Sleep / consolidate</em> moves
+    working memory and recent experiences into long-term episodic storage and turns strong patterns into facts.</p>
+    <p><em>Save mind</em> downloads the complete state — thoughts, synapses, all three memory systems, learned
+    patterns, skills, and mood — as a portable <code>.mind.json</code> file. <em>Load mind</em> restores one,
+    so a mind can persist across sessions or move between machines. <em>Reset mind</em> erases everything and
+    returns the mind to its seven innate thoughts (one caveat: custom thought functions added via the console
+    are code and cannot be serialized; restored thoughts use the default handler).</p>
+    <p>Click any node in the ThoughtWeb to fire that thought directly.</p>
+
+    <h2>Using the engine in your own code</h2>
+    <p>The classes are plain globals in this file. Open the browser console and try:</p>
+    <p><code>const m = new VirtualMind("NPC"); m.processStimulus("a stranger approaches").response</code></p>
+    <p>For a game NPC, feed world events to <code>processStimulus</code>, call <code>idleCycle()</code> on a timer,
+    and read <code>mindSummary()</code> to drive animation and dialogue. Each NPC gets its own instance with
+    independent memories, mood, and learned associations.</p>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   VIRTUAL MIND — JavaScript Implementation
+   A standalone port of the LiveCode Virtual Mind architecture, following
+   Michael Scaramozzino's "A Method for Simulating Intelligence by
+   Programming a Virtual Mind."
+
+   Behavior chain (LiveCode) → prototype chain (JS):
+   VMStack → ActivityStack → ThoughtStack → ConsciousnessStack
+           → LearningStack → MemoryStack → EmotionStack → VirtualMind
+
+   Naming continuity with the LiveCode codebase is preserved: the core
+   stack operations keep their vm prefix (vmPush, vmPop, vmPeek, vmOnStack,
+   vmStackCount, vmClear) even though JS has no reserved-word conflict.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   PHASE 1 — VMStack
+   Core data structure. FILO / FIFO / RAND ordering modes.
+   vmPop/vmPeek return "VOID" on empty (matches LiveCode behavior).
+--------------------------------------------------------------------------- */
+class VMStack {
+  constructor() {
+    this.sVmStack = [];        // sVmStack custom property → array
+    this.sVmOrdering = "FILO"; // FILO | FIFO | RAND
+    this._listeners = {};      // simple event bus for the UI layer
+  }
+
+  /* -- event bus (UI hook, not part of the cognitive model) -- */
+  on(pEvent, pFn) {
+    if (!this._listeners[pEvent]) this._listeners[pEvent] = [];
+    this._listeners[pEvent].push(pFn);
+    return this;
+  }
+  emit(pEvent, pData) {
+    const tFns = this._listeners[pEvent] || [];
+    for (const tFn of tFns) { try { tFn(pData); } catch (e) { /* UI errors never break cognition */ } }
+    const tAny = this._listeners["*"] || [];
+    for (const tFn of tAny) { try { tFn(pEvent, pData); } catch (e) {} }
+  }
+
+  initStack() {
+    this.sVmStack = [];
+    this.sVmOrdering = "FILO";
+    return true;
+  }
+
+  setOrder(pOrder) {
+    const tOrder = String(pOrder).toUpperCase();
+    if (tOrder !== "FILO" && tOrder !== "FIFO" && tOrder !== "RAND") return false;
+    this.sVmOrdering = tOrder;
+    return true;
+  }
+
+  getOrder() { return this.sVmOrdering; }
+
+  vmPush(pItem) {
+    this.sVmStack.push(pItem);
+    return this.sVmStack.length;
+  }
+
+  vmPop() {
+    if (this.sVmStack.length === 0) return "VOID";
+    let tItem;
+    if (this.sVmOrdering === "FILO") {
+      tItem = this.sVmStack.pop();
+    } else if (this.sVmOrdering === "FIFO") {
+      tItem = this.sVmStack.shift();
+    } else { // RAND — non-deterministic retrieval: source of spontaneity
+      const tIndex = Math.floor(Math.random() * this.sVmStack.length);
+      tItem = this.sVmStack.splice(tIndex, 1)[0];
+    }
+    return tItem;
+  }
+
+  vmPeek() {
+    if (this.sVmStack.length === 0) return "VOID";
+    if (this.sVmOrdering === "FIFO") return this.sVmStack[0];
+    return this.sVmStack[this.sVmStack.length - 1]; // FILO and RAND peek at top
+  }
+
+  vmOnStack(pItem) { return this.sVmStack.includes(pItem); }
+  vmStackCount() { return this.sVmStack.length; }
+  vmClear() { this.sVmStack = []; return true; }
+  displayStack() { return this.sVmStack.slice(); }
+}
+
+/* ---------------------------------------------------------------------------
+   PHASE 2 — ActivityStack
+   Runtime-extensible service layer. Activities are named behaviors that
+   can be added, removed, and invoked at runtime; activities may invoke
+   other activities (the Me.doActivity pattern → this.doActivity).
+   Design note: deleteActivity is a COMMAND-style method returning a
+   boolean success flag — resolving the function-vs-command inconsistency
+   identified between LiveCode Phases 2 and 3.
+--------------------------------------------------------------------------- */
+class ActivityStack extends VMStack {
+  constructor() {
+    super();
+    this.sActivityRegistry = new Map(); // name → fn(self, argList)
+  }
+
+  addActivity(pName, pFn) {
+    if (typeof pName !== "string" || pName.length === 0) return false;
+    if (typeof pFn !== "function") return false;
+    this.sActivityRegistry.set(pName, pFn);
+    this.emit("activityAdded", { name: pName });
+    return true;
+  }
+
+  deleteActivity(pName) {
+    const tExisted = this.sActivityRegistry.delete(pName);
+    if (tExisted) this.emit("activityDeleted", { name: pName });
+    return tExisted;
+  }
+
+  hasActivity(pName) { return this.sActivityRegistry.has(pName); }
+
+  getActivityList() { return Array.from(this.sActivityRegistry.keys()); }
+
+  doActivity(pName, pArgList) {
+    const tFn = this.sActivityRegistry.get(pName);
+    if (!tFn) return "unhandled"; // mirrors dispatch → "it is unhandled"
+    this.emit("activityRun", { name: pName, args: pArgList });
+    return tFn(this, pArgList);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   PHASE 3 — ThoughtStack
+   2D cognitive organization: thoughts live in [package][concept] cells,
+   carry priorities, and connect through a weighted synapse network
+   (the ThoughtWeb). Traversal follows strongest connections.
+--------------------------------------------------------------------------- */
+class ThoughtStack extends ActivityStack {
+  constructor() {
+    super();
+    this.sThoughtRegistry = new Map();   // name → {package, concept, priority, fn, activations}
+    this.sSynapseNetwork = new Map();    // source → Map(target → weight)
+  }
+
+  addThought(pName, pPackage, pConcept, pPriority, pFn) {
+    if (!pName || this.sThoughtRegistry.has(pName)) return false;
+    const tPriority = Number.isFinite(pPriority) ? pPriority : 5;
+    const tFn = (typeof pFn === "function") ? pFn : (self) => `${pName} fired`;
+    this.sThoughtRegistry.set(pName, {
+      name: pName,
+      package: pPackage || "general",
+      concept: pConcept || "misc",
+      priority: tPriority,
+      fn: tFn,
+      activations: 0,
+      created: Date.now()
+    });
+    if (!this.sSynapseNetwork.has(pName)) this.sSynapseNetwork.set(pName, new Map());
+    this.emit("thoughtAdded", { name: pName, package: pPackage, concept: pConcept, priority: tPriority });
+    return true;
+  }
+
+  deleteThought(pName) {
+    const tExisted = this.sThoughtRegistry.delete(pName);
+    this.sSynapseNetwork.delete(pName);
+    for (const tTargets of this.sSynapseNetwork.values()) tTargets.delete(pName);
+    if (tExisted) this.emit("thoughtDeleted", { name: pName });
+    return tExisted;
+  }
+
+  hasThought(pName) { return this.sThoughtRegistry.has(pName); }
+  getThought(pName) { return this.sThoughtRegistry.get(pName) || null; }
+  getThoughtList() { return Array.from(this.sThoughtRegistry.keys()); }
+
+  getPackageList() {
+    const tSet = new Set();
+    for (const tT of this.sThoughtRegistry.values()) tSet.add(tT.package);
+    return Array.from(tSet);
+  }
+
+  getConceptList(pPackage) {
+    const tSet = new Set();
+    for (const tT of this.sThoughtRegistry.values()) {
+      if (!pPackage || tT.package === pPackage) tSet.add(tT.concept);
+    }
+    return Array.from(tSet);
+  }
+
+  setThoughtPriority(pName, pPriority) {
+    const tT = this.sThoughtRegistry.get(pName);
+    if (!tT) return false;
+    tT.priority = pPriority;
+    return true;
+  }
+
+  getThoughtsByPriority() {
+    return Array.from(this.sThoughtRegistry.values())
+      .slice()
+      .sort((a, b) => b.priority - a.priority)
+      .map(t => t.name);
+  }
+
+  /* -- synapse network -- */
+  addSynapse(pSource, pTarget, pWeight) {
+    if (!this.hasThought(pSource) || !this.hasThought(pTarget)) return false;
+    if (pSource === pTarget) return false;
+    const tWeight = Math.max(0, Math.min(1, Number.isFinite(pWeight) ? pWeight : 0.5));
+    this.sSynapseNetwork.get(pSource).set(pTarget, tWeight);
+    this.emit("synapseAdded", { source: pSource, target: pTarget, weight: tWeight });
+    return true;
+  }
+
+  deleteSynapse(pSource, pTarget) {
+    const tTargets = this.sSynapseNetwork.get(pSource);
+    if (!tTargets) return false;
+    return tTargets.delete(pTarget);
+  }
+
+  getSynapses(pSource) {
+    const tTargets = this.sSynapseNetwork.get(pSource);
+    if (!tTargets) return [];
+    return Array.from(tTargets.entries()).map(([target, weight]) => ({ target, weight }));
+  }
+
+  adjustSynapse(pSource, pTarget, pDelta) {
+    const tTargets = this.sSynapseNetwork.get(pSource);
+    if (!tTargets || !tTargets.has(pTarget)) return false;
+    const tNew = Math.max(0.01, Math.min(1, tTargets.get(pTarget) + pDelta));
+    tTargets.set(pTarget, tNew);
+    return true;
+  }
+
+  findConnectedThoughts(pName) {
+    return this.getSynapses(pName).map(s => s.target);
+  }
+
+  /* Traverse the ThoughtWeb from a starting thought, following the
+     strongest un-visited synapse at each step. */
+  traverseThoughtWeb(pStart, pMaxSteps) {
+    const tMax = pMaxSteps || 6;
+    const tPath = [];
+    const tVisited = new Set();
+    let tCurrent = pStart;
+    while (tCurrent && !tVisited.has(tCurrent) && tPath.length < tMax) {
+      tPath.push(tCurrent);
+      tVisited.add(tCurrent);
+      const tNext = this.getSynapses(tCurrent)
+        .filter(s => !tVisited.has(s.target))
+        .sort((a, b) => b.weight - a.weight)[0];
+      tCurrent = tNext ? tNext.target : null;
+    }
+    return tPath;
+  }
+
+  doThought(pName) {
+    const tT = this.sThoughtRegistry.get(pName);
+    if (!tT) return "unhandled";
+    tT.activations += 1;
+    this.emit("thoughtFired", { name: pName, package: tT.package, concept: tT.concept });
+    return tT.fn(this);
+  }
+
+  executeByPriority(pCount) {
+    const tNames = this.getThoughtsByPriority().slice(0, pCount || 3);
+    return tNames.map(n => ({ name: n, result: this.doThought(n) }));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   PHASE 4 — ConsciousnessStack
+   Attention, working memory (Miller's Law: 7 ± 2), awareness states,
+   and context tracking. Awareness states: idle, alert, focused,
+   distributed, reflective.
+--------------------------------------------------------------------------- */
+class ConsciousnessStack extends ThoughtStack {
+  constructor() {
+    super();
+    this.sAwarenessState = "idle";
+    this.sAttentionFocus = null;           // thought name currently attended
+    this.sAttentionIntensity = 0;          // 0..1
+    this.sWorkingMemory = [];              // [{item, salience, added}] max sWMCapacity
+    this.sWMCapacity = 7;                  // Miller's Law
+    this.sContextStack = [];               // context labels
+    this.sAttentionHistory = [];
+  }
+
+  setAwarenessState(pState) {
+    const tValid = ["idle", "alert", "focused", "distributed", "reflective"];
+    if (!tValid.includes(pState)) return false;
+    const tOld = this.sAwarenessState;
+    this.sAwarenessState = pState;
+    this.emit("awarenessChanged", { from: tOld, to: pState });
+    return true;
+  }
+
+  getAwarenessState() { return this.sAwarenessState; }
+
+  focusAttention(pTarget, pIntensity) {
+    const tIntensity = Math.max(0, Math.min(1, Number.isFinite(pIntensity) ? pIntensity : 0.8));
+    this.sAttentionFocus = pTarget;
+    this.sAttentionIntensity = tIntensity;
+    this.sAttentionHistory.push({ target: pTarget, intensity: tIntensity, at: Date.now() });
+    if (this.sAttentionHistory.length > 50) this.sAttentionHistory.shift();
+    this.emit("attentionFocused", { target: pTarget, intensity: tIntensity });
+    return true;
+  }
+
+  releaseAttention() {
+    this.sAttentionFocus = null;
+    this.sAttentionIntensity = 0;
+    this.emit("attentionReleased", {});
+    return true;
+  }
+
+  addToWorkingMemory(pItem, pSalience) {
+    const tSalience = Math.max(0, Math.min(1, Number.isFinite(pSalience) ? pSalience : 0.5));
+    // refresh if already present
+    const tExisting = this.sWorkingMemory.find(w => w.item === pItem);
+    if (tExisting) {
+      tExisting.salience = Math.max(tExisting.salience, tSalience);
+      tExisting.added = Date.now();
+      return true;
+    }
+    this.sWorkingMemory.push({ item: pItem, salience: tSalience, added: Date.now() });
+    // capacity: evict lowest-salience item
+    let tEvicted = null;
+    if (this.sWorkingMemory.length > this.sWMCapacity) {
+      this.sWorkingMemory.sort((a, b) => b.salience - a.salience);
+      tEvicted = this.sWorkingMemory.pop();
+    }
+    this.emit("workingMemoryChanged", { added: pItem, evicted: tEvicted ? tEvicted.item : null });
+    return true;
+  }
+
+  getWorkingMemory() { return this.sWorkingMemory.map(w => w.item); }
+  clearWorkingMemory() { this.sWorkingMemory = []; return true; }
+
+  pushContext(pContext) {
+    this.sContextStack.push(pContext);
+    this.emit("contextChanged", { context: pContext, depth: this.sContextStack.length });
+    return true;
+  }
+  popContext() {
+    if (this.sContextStack.length === 0) return "VOID";
+    return this.sContextStack.pop();
+  }
+  currentContext() {
+    return this.sContextStack.length ? this.sContextStack[this.sContextStack.length - 1] : "none";
+  }
+
+  /* Execute a thought with consciousness: attention locks on, the thought
+     enters working memory, awareness shifts to focused, then releases. */
+  executeWithConsciousness(pName) {
+    if (!this.hasThought(pName)) return "unhandled";
+    this.setAwarenessState("focused");
+    this.focusAttention(pName, 0.9);
+    this.addToWorkingMemory(pName, 0.9);
+    const tResult = this.doThought(pName);
+    this.setAwarenessState("alert");
+    return tResult;
+  }
+
+  /* Reflective pass over working memory contents. */
+  consciousReflection() {
+    this.setAwarenessState("reflective");
+    const tItems = this.getWorkingMemory();
+    this.emit("reflection", { items: tItems });
+    return tItems;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   PHASE 5 — LearningStack
+   Reinforcement learning (synapse weight adjustment), pattern
+   recognition over experience sequences, and a consolidation queue
+   feeding long-term memory.
+--------------------------------------------------------------------------- */
+class LearningStack extends ConsciousnessStack {
+  constructor() {
+    super();
+    this.sLearningHistory = [];      // [{stimulus, response, reward, at}]
+    this.sPatternLibrary = new Map(); // patternKey → {count, lastSeen, elements}
+    this.sConsolidationQueue = [];   // items awaiting long-term storage
+    this.sLearningRate = 0.1;
+  }
+
+  recordExperience(pStimulus, pResponse, pReward) {
+    const tExp = {
+      stimulus: pStimulus,
+      response: pResponse,
+      reward: Number.isFinite(pReward) ? pReward : 0,
+      at: Date.now()
+    };
+    this.sLearningHistory.push(tExp);
+    if (this.sLearningHistory.length > 200) this.sLearningHistory.shift();
+    this.sConsolidationQueue.push(tExp);
+    this.emit("experienceRecorded", tExp);
+    return true;
+  }
+
+  /* Reinforce (or weaken) the synapse between two thoughts based on reward. */
+  reinforce(pSource, pTarget, pReward) {
+    const tDelta = this.sLearningRate * pReward;
+    if (!this.adjustSynapse(pSource, pTarget, tDelta)) {
+      // learning can create new connections
+      if (this.hasThought(pSource) && this.hasThought(pTarget) && pReward > 0) {
+        return this.addSynapse(pSource, pTarget, 0.3 + tDelta);
+      }
+      return false;
+    }
+    this.emit("reinforced", { source: pSource, target: pTarget, reward: pReward });
+    return true;
+  }
+
+  /* Recognize a repeating sequence of elements; patterns strengthen with
+     each observation. */
+  observePattern(pElements) {
+    if (!Array.isArray(pElements) || pElements.length === 0) return false;
+    const tKey = pElements.join("→");
+    const tEntry = this.sPatternLibrary.get(tKey) || { count: 0, elements: pElements.slice(), lastSeen: 0 };
+    tEntry.count += 1;
+    tEntry.lastSeen = Date.now();
+    this.sPatternLibrary.set(tKey, tEntry);
+    if (tEntry.count === 3) this.emit("patternLearned", { pattern: tKey, count: tEntry.count });
+    return true;
+  }
+
+  getKnownPatterns(pMinCount) {
+    const tMin = pMinCount || 3;
+    return Array.from(this.sPatternLibrary.entries())
+      .filter(([k, v]) => v.count >= tMin)
+      .map(([k, v]) => ({ pattern: k, count: v.count }));
+  }
+
+  getConsolidationQueue() { return this.sConsolidationQueue.slice(); }
+}
+
+/* ---------------------------------------------------------------------------
+   PHASE 6 — MemoryStack
+   Long-term memory: episodic (time-based events with context),
+   semantic (knowledge graph with inference), procedural (skills with
+   proficiency and automation). Decay and rehearsal strengthening.
+--------------------------------------------------------------------------- */
+class MemoryStack extends LearningStack {
+  constructor() {
+    super();
+    this.sEpisodicMemory = [];        // [{id, event, context, importance, strength, at, recalls}]
+    this.sSemanticMemory = new Map(); // concept → {relations: Map(relation → Set(target)), strength}
+    this.sProceduralMemory = new Map(); // skill → {proficiency, practiced, automated}
+    this.sMemoryIdSeq = 1;
+    this.sDecayRate = 0.02;
+    this.sAutomationThreshold = 0.8;
+  }
+
+  /* -- episodic -- */
+  storeEpisode(pEvent, pContext, pImportance) {
+    const tImportance = Math.max(0, Math.min(1, Number.isFinite(pImportance) ? pImportance : 0.5));
+    const tEpisode = {
+      id: this.sMemoryIdSeq++,
+      event: pEvent,
+      context: pContext || this.currentContext(),
+      importance: tImportance,
+      strength: 0.5 + tImportance / 2,
+      at: Date.now(),
+      recalls: 0
+    };
+    this.sEpisodicMemory.push(tEpisode);
+    this.emit("episodeStored", tEpisode);
+    return tEpisode.id;
+  }
+
+  recallEpisodes(pQuery, pLimit) {
+    const tLimit = pLimit || 5;
+    const tQuery = String(pQuery || "").toLowerCase();
+    const tMatches = this.sEpisodicMemory
+      .filter(e => !tQuery || String(e.event).toLowerCase().includes(tQuery)
+                || String(e.context).toLowerCase().includes(tQuery))
+      .sort((a, b) => (b.strength + b.importance) - (a.strength + a.importance))
+      .slice(0, tLimit);
+    for (const tE of tMatches) {
+      tE.recalls += 1;
+      tE.strength = Math.min(1, tE.strength + 0.05); // rehearsal strengthens
+    }
+    return tMatches;
+  }
+
+  recentEpisodes(pCount) {
+    return this.sEpisodicMemory.slice(-1 * (pCount || 5)).reverse();
+  }
+
+  /* -- semantic -- */
+  learnFact(pConcept, pRelation, pTarget) {
+    if (!pConcept || !pRelation || !pTarget) return false;
+    let tNode = this.sSemanticMemory.get(pConcept);
+    if (!tNode) {
+      tNode = { relations: new Map(), strength: 0.5 };
+      this.sSemanticMemory.set(pConcept, tNode);
+    }
+    let tSet = tNode.relations.get(pRelation);
+    if (!tSet) { tSet = new Set(); tNode.relations.set(pRelation, tSet); }
+    tSet.add(pTarget);
+    tNode.strength = Math.min(1, tNode.strength + 0.05);
+    this.emit("factLearned", { concept: pConcept, relation: pRelation, target: pTarget });
+    return true;
+  }
+
+  queryFacts(pConcept) {
+    const tNode = this.sSemanticMemory.get(pConcept);
+    if (!tNode) return [];
+    const tFacts = [];
+    for (const [tRel, tTargets] of tNode.relations) {
+      for (const tTarget of tTargets) tFacts.push({ concept: pConcept, relation: tRel, target: tTarget });
+    }
+    return tFacts;
+  }
+
+  /* Transitive inference over "isA" chains: A isA B, B isA C ⇒ A isA C. */
+  inferFacts(pConcept) {
+    const tInferred = [];
+    const tSeen = new Set([pConcept]);
+    let tFrontier = this.queryFacts(pConcept).filter(f => f.relation === "isA").map(f => f.target);
+    let tDepth = 0;
+    while (tFrontier.length && tDepth < 5) {
+      const tNext = [];
+      for (const tMid of tFrontier) {
+        if (tSeen.has(tMid)) continue;
+        tSeen.add(tMid);
+        for (const tFact of this.queryFacts(tMid).filter(f => f.relation === "isA")) {
+          tInferred.push({ concept: pConcept, relation: "isA", target: tFact.target, inferred: true });
+          tNext.push(tFact.target);
+        }
+      }
+      tFrontier = tNext;
+      tDepth += 1;
+    }
+    return tInferred;
+  }
+
+  /* -- procedural -- */
+  practiceSkill(pSkill) {
+    let tSkill = this.sProceduralMemory.get(pSkill);
+    if (!tSkill) {
+      tSkill = { proficiency: 0.1, practiced: 0, automated: false };
+      this.sProceduralMemory.set(pSkill, tSkill);
+    }
+    tSkill.practiced += 1;
+    tSkill.proficiency = Math.min(1, tSkill.proficiency + (1 - tSkill.proficiency) * 0.15);
+    if (!tSkill.automated && tSkill.proficiency >= this.sAutomationThreshold) {
+      tSkill.automated = true;
+      this.emit("skillAutomated", { skill: pSkill, proficiency: tSkill.proficiency });
+    }
+    return tSkill.proficiency;
+  }
+
+  getSkill(pSkill) { return this.sProceduralMemory.get(pSkill) || null; }
+
+  /* -- consolidation & decay -- */
+  consolidateMemories() {
+    let tCount = 0;
+    // working memory → episodic
+    for (const tItem of this.getWorkingMemory()) {
+      this.storeEpisode(`attended: ${tItem}`, this.currentContext(), this.sAttentionIntensity * 0.6 + 0.2);
+      tCount += 1;
+    }
+    // learning experiences → episodic
+    while (this.sConsolidationQueue.length) {
+      const tExp = this.sConsolidationQueue.shift();
+      this.storeEpisode(
+        `experience: ${tExp.stimulus} → ${tExp.response}`,
+        this.currentContext(),
+        Math.min(1, 0.4 + Math.abs(tExp.reward) * 0.4)
+      );
+      tCount += 1;
+    }
+    // strong patterns → semantic facts
+    for (const tP of this.getKnownPatterns(3)) {
+      const tParts = tP.pattern.split("→");
+      if (tParts.length >= 2) this.learnFact(tParts[0], "leadsTo", tParts[tParts.length - 1]);
+    }
+    this.emit("consolidated", { count: tCount });
+    return tCount;
+  }
+
+  decayMemories() {
+    let tForgotten = 0;
+    for (const tE of this.sEpisodicMemory) {
+      tE.strength = Math.max(0, tE.strength - this.sDecayRate * (1 - tE.importance));
+    }
+    const tBefore = this.sEpisodicMemory.length;
+    this.sEpisodicMemory = this.sEpisodicMemory.filter(e => e.strength > 0.05);
+    tForgotten = tBefore - this.sEpisodicMemory.length;
+    if (tForgotten > 0) this.emit("memoriesForgotten", { count: tForgotten });
+    return tForgotten;
+  }
+
+  memoryStats() {
+    return {
+      episodic: this.sEpisodicMemory.length,
+      semantic: this.sSemanticMemory.size,
+      procedural: this.sProceduralMemory.size,
+      workingMemory: this.sWorkingMemory.length,
+      patterns: this.sPatternLibrary.size,
+      experiences: this.sLearningHistory.length
+    };
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   PHASE 7 — EmotionStack
+   Dimensional mood model (valence × arousal) plus discrete emotion
+   registry. Emotions decay toward baseline and modulate cognition:
+   arousal raises attention intensity; valence biases memory importance.
+--------------------------------------------------------------------------- */
+class EmotionStack extends MemoryStack {
+  constructor() {
+    super();
+    this.sValence = 0;    // -1 (negative) .. +1 (positive)
+    this.sArousal = 0.3;  //  0 (calm)     .. 1 (excited)
+    this.sBaselineValence = 0;
+    this.sBaselineArousal = 0.3;
+    this.sEmotionDecay = 0.05;
+    this.sActiveEmotions = new Map(); // name → intensity
+  }
+
+  feelEmotion(pName, pIntensity, pValenceShift, pArousalShift) {
+    const tIntensity = Math.max(0, Math.min(1, Number.isFinite(pIntensity) ? pIntensity : 0.5));
+    this.sActiveEmotions.set(pName, Math.max(this.sActiveEmotions.get(pName) || 0, tIntensity));
+    this.sValence = Math.max(-1, Math.min(1, this.sValence + (pValenceShift || 0) * tIntensity));
+    this.sArousal = Math.max(0, Math.min(1, this.sArousal + (pArousalShift || 0) * tIntensity));
+    this.emit("emotionFelt", { name: pName, intensity: tIntensity, valence: this.sValence, arousal: this.sArousal });
+    return true;
+  }
+
+  currentMood() {
+    // classify the valence/arousal quadrant
+    let tLabel = "neutral";
+    if (this.sValence > 0.2 && this.sArousal > 0.55) tLabel = "excited";
+    else if (this.sValence > 0.2) tLabel = "content";
+    else if (this.sValence < -0.2 && this.sArousal > 0.55) tLabel = "agitated";
+    else if (this.sValence < -0.2) tLabel = "gloomy";
+    else if (this.sArousal > 0.65) tLabel = "alert";
+    else if (this.sArousal < 0.15) tLabel = "drowsy";
+    return { valence: this.sValence, arousal: this.sArousal, label: tLabel };
+  }
+
+  getActiveEmotions() {
+    return Array.from(this.sActiveEmotions.entries())
+      .filter(([n, i]) => i > 0.05)
+      .map(([name, intensity]) => ({ name, intensity }));
+  }
+
+  decayEmotions() {
+    for (const [tName, tIntensity] of this.sActiveEmotions) {
+      const tNew = tIntensity - this.sEmotionDecay;
+      if (tNew <= 0.05) this.sActiveEmotions.delete(tName);
+      else this.sActiveEmotions.set(tName, tNew);
+    }
+    // drift mood toward baseline
+    this.sValence += (this.sBaselineValence - this.sValence) * 0.08;
+    this.sArousal += (this.sBaselineArousal - this.sArousal) * 0.08;
+    return true;
+  }
+
+  /* Emotion modulates memory: importance is boosted by |valence| and arousal. */
+  emotionalImportance(pBase) {
+    const tBoost = (Math.abs(this.sValence) * 0.3 + this.sArousal * 0.2);
+    return Math.max(0, Math.min(1, pBase + tBoost));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   PHASE 8 — VirtualMind
+   Integration layer: perception (stimulus → concepts), the cognitive
+   cycle (perceive → attend → think → feel → learn → remember →
+   respond), idle rumination via RAND mode, and response generation
+   drawn from the mind's own state and memories.
+--------------------------------------------------------------------------- */
+class VirtualMind extends EmotionStack {
+  constructor(pName) {
+    super();
+    this.sMindName = pName || "Mind";
+    this.sCycleCount = 0;
+    this.sLastResponse = "";
+    this.sSentimentLexicon = {
+      positive: ["good", "great", "love", "happy", "wonderful", "yes", "beautiful", "fun", "excellent", "friend", "thanks", "thank", "amazing", "nice", "like", "enjoy", "success", "win", "safe", "calm"],
+      negative: ["bad", "hate", "sad", "terrible", "no", "awful", "angry", "fear", "afraid", "hurt", "pain", "danger", "fail", "lost", "wrong", "broken", "dark", "alone", "scared", "worry"],
+      arousing: ["!", "now", "quick", "danger", "amazing", "urgent", "run", "attack", "surprise", "wow", "help", "fire", "loud", "fast", "chase"]
+    };
+    this._seedInnateThoughts();
+  }
+
+  _seedInnateThoughts() {
+    // A small innate ThoughtWeb: the mind is born with dispositions.
+    const tSeed = [
+      ["ponderExistence", "core", "self", 4],
+      ["seekNovelty", "core", "curiosity", 6],
+      ["recallPast", "core", "memory", 5],
+      ["assessMood", "core", "self", 5],
+      ["observeSurroundings", "core", "perception", 6],
+      ["imagineFuture", "core", "curiosity", 4],
+      ["restQuietly", "core", "self", 3]
+    ];
+    for (const [tName, tPkg, tConcept, tPri] of tSeed) {
+      this.addThought(tName, tPkg, tConcept, tPri, (self) => tName);
+    }
+    this.addSynapse("observeSurroundings", "seekNovelty", 0.7);
+    this.addSynapse("seekNovelty", "imagineFuture", 0.6);
+    this.addSynapse("recallPast", "ponderExistence", 0.6);
+    this.addSynapse("ponderExistence", "assessMood", 0.5);
+    this.addSynapse("assessMood", "restQuietly", 0.4);
+    this.addSynapse("imagineFuture", "recallPast", 0.5);
+  }
+
+  /* -- perception: tokenize stimulus into concepts, gauge sentiment -- */
+  perceive(pStimulus) {
+    const tWords = String(pStimulus).toLowerCase().replace(/[^a-z0-9\s!']/g, " ")
+      .split(/\s+/).filter(w => w.length > 2 || w === "no");
+    const tStop = new Set(["the", "and", "for", "are", "was", "you", "your", "with", "that", "this", "have", "has", "but", "not", "its", "it's", "what", "when", "where", "how", "why", "who", "can", "will", "just", "very", "really", "about", "them", "they", "she", "him", "her", "his", "our", "out", "all", "too", "than", "then", "there", "here"]);
+    const tConcepts = tWords.filter(w => !tStop.has(w)).slice(0, 8);
+    let tValence = 0, tArousal = 0;
+    const tLower = String(pStimulus).toLowerCase();
+    for (const tW of this.sSentimentLexicon.positive) if (tLower.includes(tW)) tValence += 0.25;
+    for (const tW of this.sSentimentLexicon.negative) if (tLower.includes(tW)) tValence -= 0.25;
+    for (const tW of this.sSentimentLexicon.arousing) if (tLower.includes(tW)) tArousal += 0.2;
+    tValence = Math.max(-1, Math.min(1, tValence));
+    tArousal = Math.max(0, Math.min(1, tArousal));
+    return { concepts: tConcepts, valence: tValence, arousal: tArousal, raw: pStimulus };
+  }
+
+  /* -- one full cognitive cycle for an external stimulus -- */
+  processStimulus(pStimulus) {
+    this.sCycleCount += 1;
+    const tTrace = [];
+    const tPercept = this.perceive(pStimulus);
+    tTrace.push({ stage: "perceive", detail: `concepts: ${tPercept.concepts.join(", ") || "(none)"}` });
+
+    // 1. FEEL — emotional appraisal of the stimulus
+    this.setAwarenessState("alert");
+    if (tPercept.valence > 0.1) this.feelEmotion("pleasure", tPercept.valence, 0.4, 0.15);
+    if (tPercept.valence < -0.1) this.feelEmotion("distress", -tPercept.valence, -0.4, 0.25);
+    if (tPercept.arousal > 0.2) this.feelEmotion("excitement", tPercept.arousal, 0.05, 0.5);
+    const tMood = this.currentMood();
+    tTrace.push({ stage: "feel", detail: `mood: ${tMood.label} (v ${tMood.valence.toFixed(2)}, a ${tMood.arousal.toFixed(2)})` });
+
+    // 2. ATTEND — form/strengthen thoughts for each concept, focus on the first
+    let tFocusThought = null;
+    for (const tConcept of tPercept.concepts) {
+      const tThoughtName = `about:${tConcept}`;
+      if (!this.hasThought(tThoughtName)) {
+        this.addThought(tThoughtName, "acquired", tConcept, 5, (self) => tThoughtName);
+      }
+      this.addToWorkingMemory(tConcept, 0.5 + this.sArousal * 0.4);
+      if (!tFocusThought) tFocusThought = tThoughtName;
+    }
+    // synapses between co-occurring concepts (Hebbian: fire together, wire together)
+    for (let i = 0; i < tPercept.concepts.length - 1; i++) {
+      const tA = `about:${tPercept.concepts[i]}`, tB = `about:${tPercept.concepts[i + 1]}`;
+      if (!this.adjustSynapse(tA, tB, 0.1)) this.addSynapse(tA, tB, 0.35);
+    }
+    if (tFocusThought) {
+      this.focusAttention(tFocusThought, 0.6 + this.sArousal * 0.35);
+      tTrace.push({ stage: "attend", detail: `focus: ${tFocusThought} @ ${this.sAttentionIntensity.toFixed(2)}` });
+    }
+
+    // 3. THINK — traverse the ThoughtWeb from the focus, fire the path
+    let tPath = [];
+    if (tFocusThought) {
+      this.setAwarenessState("focused");
+      tPath = this.traverseThoughtWeb(tFocusThought, 4);
+      for (const tName of tPath) this.doThought(tName);
+      tTrace.push({ stage: "think", detail: `path: ${tPath.join(" → ")}` });
+    }
+
+    // 4. REMEMBER — recall related episodes (scan all concepts), store this one
+    let tRecalled = [];
+    for (const tConcept of tPercept.concepts) {
+      for (const tE of this.recallEpisodes(tConcept, 2)) {
+        if (!tRecalled.some(r => r.id === tE.id)) tRecalled.push(tE);
+      }
+      if (tRecalled.length >= 2) break;
+    }
+    tRecalled = tRecalled.slice(0, 2);
+    if (tRecalled.length) {
+      tTrace.push({ stage: "recall", detail: `recalled: ${tRecalled.map(e => `"${e.event}"`).join("; ")}` });
+    }
+    const tImportance = this.emotionalImportance(0.4 + Math.abs(tPercept.valence) * 0.3);
+    this.storeEpisode(`heard: ${tPercept.raw}`, this.currentContext(), tImportance);
+
+    // 5. LEARN — record the experience, observe concept patterns, learn facts
+    this.observePattern(tPercept.concepts.slice(0, 3));
+    if (tPercept.concepts.length >= 2) {
+      this.learnFact(tPercept.concepts[0], "associatedWith", tPercept.concepts[1]);
+    }
+    this.practiceSkill("conversation");
+    tTrace.push({ stage: "learn", detail: `patterns: ${this.sPatternLibrary.size}, facts: ${this.sSemanticMemory.size}` });
+
+    // 6. RESPOND — generate an introspective response from state
+    const tResponse = this._generateResponse(tPercept, tRecalled, tPath, tMood);
+    this.recordExperience(tPercept.raw, tResponse, tPercept.valence);
+    this.sLastResponse = tResponse;
+    this.setAwarenessState("alert");
+    tTrace.push({ stage: "respond", detail: tResponse });
+    this.emit("cycleComplete", { trace: tTrace, response: tResponse });
+    return { response: tResponse, trace: tTrace, percept: tPercept };
+  }
+
+  _generateResponse(pPercept, pRecalled, pPath, pMood) {
+    const tParts = [];
+    const tC = pPercept.concepts;
+    const tMoodPhrase = {
+      excited: "That energizes me.",
+      content: "That sits well with me.",
+      agitated: "That unsettles me.",
+      gloomy: "That weighs on me a little.",
+      alert: "I'm paying close attention.",
+      drowsy: "I notice it dimly.",
+      neutral: "I take it in evenly."
+    }[pMood.label];
+
+    if (tC.length === 0) {
+      tParts.push("I sense something, but no clear concepts form.");
+    } else if (tC.length === 1) {
+      tParts.push(`I find myself dwelling on "${tC[0]}".`);
+    } else {
+      tParts.push(`My attention moves between "${tC[0]}" and "${tC[1]}".`);
+    }
+    tParts.push(tMoodPhrase);
+
+    if (pRecalled.length > 0) {
+      const tOld = pRecalled[0];
+      tParts.push(`It reminds me of something: ${tOld.event.replace(/^heard: /, '"') + '"'}.`);
+    }
+    const tFacts = tC.length ? this.queryFacts(tC[0]) : [];
+    if (tFacts.length > 0) {
+      const tF = tFacts[tFacts.length - 1];
+      tParts.push(`I've come to associate ${tF.concept} with ${tF.target}.`);
+    }
+    if (pPath.length > 2) {
+      tParts.push(`One thought led to another: ${pPath.map(p => p.replace("about:", "")).join(", then ")}.`);
+    }
+    return tParts.join(" ");
+  }
+
+  /* -- idle cognition: RAND-mode spontaneity -- */
+  idleCycle() {
+    this.sCycleCount += 1;
+    this.decayEmotions();
+    this.decayMemories();
+    this.setAwarenessState(Math.random() < 0.3 ? "reflective" : "idle");
+
+    // pick a spontaneous thought via RAND-mode vmStack (Phase 1 in action)
+    this.setOrder("RAND");
+    this.vmClear();
+    for (const tName of this.getThoughtList()) this.vmPush(tName);
+    const tSpont = this.vmPop();
+    this.setOrder("FILO");
+    if (tSpont === "VOID") return null;
+
+    const tPath = this.traverseThoughtWeb(tSpont, 3);
+    for (const tName of tPath) this.doThought(tName);
+    this.focusAttention(tSpont, 0.3 + Math.random() * 0.3);
+
+    let tMusing = null;
+    if (this.sAwarenessState === "reflective" && this.sEpisodicMemory.length > 0) {
+      const tE = this.sEpisodicMemory[Math.floor(Math.random() * this.sEpisodicMemory.length)];
+      tE.strength = Math.min(1, tE.strength + 0.03);
+      tMusing = `…thinking back on: ${tE.event}`;
+    } else if (Math.random() < 0.4) {
+      tMusing = `…a stray thought about ${tSpont.replace("about:", "")}`;
+    }
+    if (Math.random() < 0.15) this.consolidateMemories();
+    this.emit("idleCycle", { thought: tSpont, path: tPath, musing: tMusing });
+    return { thought: tSpont, path: tPath, musing: tMusing };
+  }
+
+  mindSummary() {
+    const tStats = this.memoryStats();
+    return {
+      name: this.sMindName,
+      cycles: this.sCycleCount,
+      awareness: this.sAwarenessState,
+      attention: this.sAttentionFocus,
+      attentionIntensity: this.sAttentionIntensity,
+      mood: this.currentMood(),
+      emotions: this.getActiveEmotions(),
+      thoughts: this.sThoughtRegistry.size,
+      synapses: Array.from(this.sSynapseNetwork.values()).reduce((n, m) => n + m.size, 0),
+      ...tStats
+    };
+  }
+
+  /* -- persistence: serialize the full mind state to JSON -- */
+  exportState() {
+    const tThoughts = [];
+    for (const tT of this.sThoughtRegistry.values()) {
+      tThoughts.push({
+        name: tT.name, package: tT.package, concept: tT.concept,
+        priority: tT.priority, activations: tT.activations, created: tT.created
+      });
+    }
+    const tSynapses = [];
+    for (const [tSource, tTargets] of this.sSynapseNetwork) {
+      for (const [tTarget, tWeight] of tTargets) tSynapses.push([tSource, tTarget, tWeight]);
+    }
+    const tSemantic = [];
+    for (const [tConcept, tNode] of this.sSemanticMemory) {
+      const tRelations = [];
+      for (const [tRel, tSet] of tNode.relations) tRelations.push([tRel, Array.from(tSet)]);
+      tSemantic.push({ concept: tConcept, strength: tNode.strength, relations: tRelations });
+    }
+    const tState = {
+      format: "VirtualMindState",
+      version: 1,
+      savedAt: Date.now(),
+      name: this.sMindName,
+      cycleCount: this.sCycleCount,
+      lastResponse: this.sLastResponse,
+      // Phase 1
+      vmStack: this.sVmStack.slice(),
+      vmOrdering: this.sVmOrdering,
+      // Phase 3
+      thoughts: tThoughts,
+      synapses: tSynapses,
+      // Phase 4
+      awarenessState: this.sAwarenessState,
+      attentionFocus: this.sAttentionFocus,
+      attentionIntensity: this.sAttentionIntensity,
+      workingMemory: this.sWorkingMemory.slice(),
+      contextStack: this.sContextStack.slice(),
+      attentionHistory: this.sAttentionHistory.slice(),
+      // Phase 5
+      learningHistory: this.sLearningHistory.slice(),
+      patternLibrary: Array.from(this.sPatternLibrary.entries()),
+      consolidationQueue: this.sConsolidationQueue.slice(),
+      learningRate: this.sLearningRate,
+      // Phase 6
+      episodicMemory: this.sEpisodicMemory.map(e => ({ ...e })),
+      semanticMemory: tSemantic,
+      proceduralMemory: Array.from(this.sProceduralMemory.entries()).map(([k, v]) => [k, { ...v }]),
+      memoryIdSeq: this.sMemoryIdSeq,
+      // Phase 7
+      valence: this.sValence,
+      arousal: this.sArousal,
+      activeEmotions: Array.from(this.sActiveEmotions.entries())
+    };
+    return JSON.stringify(tState, null, 1);
+  }
+
+  /* -- persistence: restore a mind from exportState JSON.
+     Note: thought/activity FUNCTIONS are code and cannot be serialized;
+     restored thoughts receive the default handler (name echo). -- */
+  importState(pJson) {
+    let tState;
+    try {
+      tState = (typeof pJson === "string") ? JSON.parse(pJson) : pJson;
+    } catch (e) { return false; }
+    if (!tState || tState.format !== "VirtualMindState") return false;
+
+    this.resetMind(false); // clear without reseeding — saved state defines the thoughts
+    this.sMindName = tState.name || this.sMindName;
+    this.sCycleCount = tState.cycleCount || 0;
+    this.sLastResponse = tState.lastResponse || "";
+    // Phase 1
+    this.sVmStack = Array.isArray(tState.vmStack) ? tState.vmStack.slice() : [];
+    if (tState.vmOrdering) this.setOrder(tState.vmOrdering);
+    // Phase 3
+    for (const tT of (tState.thoughts || [])) {
+      this.addThought(tT.name, tT.package, tT.concept, tT.priority);
+      const tReg = this.getThought(tT.name);
+      if (tReg) { tReg.activations = tT.activations || 0; tReg.created = tT.created || Date.now(); }
+    }
+    for (const [tSource, tTarget, tWeight] of (tState.synapses || [])) {
+      this.addSynapse(tSource, tTarget, tWeight);
+    }
+    // Phase 4
+    if (tState.awarenessState) this.setAwarenessState(tState.awarenessState);
+    this.sAttentionFocus = tState.attentionFocus || null;
+    this.sAttentionIntensity = tState.attentionIntensity || 0;
+    this.sWorkingMemory = Array.isArray(tState.workingMemory) ? tState.workingMemory.slice() : [];
+    this.sContextStack = Array.isArray(tState.contextStack) ? tState.contextStack.slice() : [];
+    this.sAttentionHistory = Array.isArray(tState.attentionHistory) ? tState.attentionHistory.slice() : [];
+    // Phase 5
+    this.sLearningHistory = Array.isArray(tState.learningHistory) ? tState.learningHistory.slice() : [];
+    this.sPatternLibrary = new Map(tState.patternLibrary || []);
+    this.sConsolidationQueue = Array.isArray(tState.consolidationQueue) ? tState.consolidationQueue.slice() : [];
+    if (Number.isFinite(tState.learningRate)) this.sLearningRate = tState.learningRate;
+    // Phase 6
+    this.sEpisodicMemory = (tState.episodicMemory || []).map(e => ({ ...e }));
+    this.sSemanticMemory = new Map();
+    for (const tNode of (tState.semanticMemory || [])) {
+      const tRelations = new Map();
+      for (const [tRel, tTargets] of (tNode.relations || [])) tRelations.set(tRel, new Set(tTargets));
+      this.sSemanticMemory.set(tNode.concept, { relations: tRelations, strength: tNode.strength || 0.5 });
+    }
+    this.sProceduralMemory = new Map((tState.proceduralMemory || []).map(([k, v]) => [k, { ...v }]));
+    this.sMemoryIdSeq = tState.memoryIdSeq || (this.sEpisodicMemory.length + 1);
+    // Phase 7
+    this.sValence = Number.isFinite(tState.valence) ? tState.valence : 0;
+    this.sArousal = Number.isFinite(tState.arousal) ? tState.arousal : 0.3;
+    this.sActiveEmotions = new Map(tState.activeEmotions || []);
+    this.emit("stateImported", { name: this.sMindName, savedAt: tState.savedAt });
+    return true;
+  }
+
+  /* -- reset to a newborn mind. pReseed=true restores the innate thoughts. -- */
+  resetMind(pReseed) {
+    this.initStack();
+    this.sActivityRegistry = new Map();
+    this.sThoughtRegistry = new Map();
+    this.sSynapseNetwork = new Map();
+    this.sAwarenessState = "idle";
+    this.sAttentionFocus = null;
+    this.sAttentionIntensity = 0;
+    this.sWorkingMemory = [];
+    this.sContextStack = [];
+    this.sAttentionHistory = [];
+    this.sLearningHistory = [];
+    this.sPatternLibrary = new Map();
+    this.sConsolidationQueue = [];
+    this.sEpisodicMemory = [];
+    this.sSemanticMemory = new Map();
+    this.sProceduralMemory = new Map();
+    this.sMemoryIdSeq = 1;
+    this.sValence = this.sBaselineValence;
+    this.sArousal = this.sBaselineArousal;
+    this.sActiveEmotions = new Map();
+    this.sCycleCount = 0;
+    this.sLastResponse = "";
+    if (pReseed !== false) this._seedInnateThoughts();
+    this.emit("mindReset", { reseeded: pReseed !== false });
+    return true;
+  }
+}
+
+/* -- export for Node testing; in the browser these are global classes -- */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { VMStack, ActivityStack, ThoughtStack, ConsciousnessStack, LearningStack, MemoryStack, EmotionStack, VirtualMind };
+}
+
+</script>
+<script>
+/* ============================================================================
+   VIRTUAL MIND — Test Suite (Phases 1–8)
+   Runs in Node (for build verification) and in the browser (Tests tab).
+   ========================================================================== */
+function runVirtualMindTests(pClasses) {
+  const { VMStack, ActivityStack, ThoughtStack, ConsciousnessStack,
+          LearningStack, MemoryStack, EmotionStack, VirtualMind } = pClasses;
+  const tResults = [];
+  function check(pPhase, pName, pCondition) {
+    tResults.push({ phase: pPhase, name: pName, pass: !!pCondition });
+  }
+
+  /* ---- Phase 1: VMStack ---- */
+  {
+    const tS = new VMStack();
+    tS.initStack();
+    check(1, "initStack yields empty stack", tS.vmStackCount() === 0);
+    tS.vmPush("A"); tS.vmPush("B"); tS.vmPush("C");
+    check(1, "vmPush increments count", tS.vmStackCount() === 3);
+    check(1, "vmPeek shows top without removing", tS.vmPeek() === "C" && tS.vmStackCount() === 3);
+    check(1, "FILO pops last-in first", tS.vmPop() === "C");
+    check(1, "vmOnStack finds present item", tS.vmOnStack("A") === true);
+    check(1, "vmOnStack rejects absent item", tS.vmOnStack("Z") === false);
+    tS.vmClear();
+    check(1, "vmClear empties stack", tS.vmStackCount() === 0);
+    check(1, "vmPop on empty returns VOID", tS.vmPop() === "VOID");
+    check(1, "vmPeek on empty returns VOID", tS.vmPeek() === "VOID");
+    check(1, "setOrder rejects invalid mode", tS.setOrder("XYZ") === false);
+    tS.setOrder("FIFO");
+    tS.vmPush("first"); tS.vmPush("second");
+    check(1, "FIFO pops first-in first", tS.vmPop() === "first");
+    check(1, "FIFO vmPeek shows front", tS.vmPeek() === "second");
+    tS.vmClear(); tS.setOrder("RAND");
+    tS.vmPush("x"); tS.vmPush("y"); tS.vmPush("z");
+    const tR1 = tS.vmPop();
+    check(1, "RAND pop returns a member", ["x", "y", "z"].includes(tR1));
+    check(1, "RAND pop removes exactly one", tS.vmStackCount() === 2);
+    check(1, "getOrder reports current mode", tS.getOrder() === "RAND");
+  }
+
+  /* ---- Phase 2: ActivityStack ---- */
+  {
+    const tA = new ActivityStack();
+    check(2, "inherits vmStack (behavior chain)", typeof tA.vmPush === "function");
+    check(2, "addActivity registers a handler", tA.addActivity("greet", (self, p) => `hello ${p}`) === true);
+    check(2, "addActivity rejects non-function", tA.addActivity("bad", "not a fn") === false);
+    check(2, "hasActivity confirms registration", tA.hasActivity("greet") === true);
+    check(2, "doActivity executes with args", tA.doActivity("greet", "world") === "hello world");
+    check(2, "doActivity unknown returns 'unhandled'", tA.doActivity("nope") === "unhandled");
+    tA.addActivity("outer", (self) => self.doActivity("greet", "inner"));
+    check(2, "activities can invoke activities (Me.doActivity)", tA.doActivity("outer") === "hello inner");
+    check(2, "deleteActivity is command-style, returns true on success", tA.deleteActivity("greet") === true);
+    check(2, "deleteActivity returns false when absent", tA.deleteActivity("greet") === false);
+    check(2, "getActivityList reflects registry", tA.getActivityList().length === 1);
+  }
+
+  /* ---- Phase 3: ThoughtStack ---- */
+  {
+    const tT = new ThoughtStack();
+    check(3, "inherits ActivityStack", typeof tT.doActivity === "function");
+    check(3, "addThought registers thought", tT.addThought("hunt", "survival", "food", 8) === true);
+    check(3, "addThought rejects duplicate", tT.addThought("hunt", "survival", "food", 8) === false);
+    tT.addThought("eat", "survival", "food", 9);
+    tT.addThought("sleep", "survival", "rest", 3);
+    tT.addThought("play", "social", "fun", 5);
+    check(3, "getPackageList collects packages", tT.getPackageList().sort().join(",") === "social,survival");
+    check(3, "getConceptList filters by package", tT.getConceptList("survival").sort().join(",") === "food,rest");
+    check(3, "getThoughtsByPriority orders descending", tT.getThoughtsByPriority()[0] === "eat");
+    check(3, "setThoughtPriority updates", tT.setThoughtPriority("sleep", 10) && tT.getThoughtsByPriority()[0] === "sleep");
+    check(3, "addSynapse links thoughts", tT.addSynapse("hunt", "eat", 0.9) === true);
+    check(3, "addSynapse rejects self-loop", tT.addSynapse("hunt", "hunt", 0.5) === false);
+    check(3, "addSynapse rejects unknown thought", tT.addSynapse("hunt", "ghost", 0.5) === false);
+    tT.addSynapse("eat", "sleep", 0.7);
+    tT.addSynapse("eat", "play", 0.2);
+    check(3, "getSynapses lists connections", tT.getSynapses("eat").length === 2);
+    check(3, "findConnectedThoughts returns targets", tT.findConnectedThoughts("hunt").includes("eat"));
+    const tPath = tT.traverseThoughtWeb("hunt", 5);
+    check(3, "traversal follows strongest synapses", tPath.join("→") === "hunt→eat→sleep");
+    check(3, "adjustSynapse changes weight", tT.adjustSynapse("eat", "play", 0.3) === true);
+    check(3, "doThought fires and counts activation", tT.doThought("hunt") === "hunt fired" && tT.getThought("hunt").activations === 1);
+    check(3, "doThought unknown returns 'unhandled'", tT.doThought("ghost") === "unhandled");
+    check(3, "deleteThought removes thought and synapses", tT.deleteThought("eat") === true && tT.getSynapses("hunt").length === 0);
+    const tExec = tT.executeByPriority(2);
+    check(3, "executeByPriority fires top-N", tExec.length === 2 && tExec[0].name === "sleep");
+  }
+
+  /* ---- Phase 4: ConsciousnessStack ---- */
+  {
+    const tC = new ConsciousnessStack();
+    check(4, "inherits ThoughtStack", typeof tC.addThought === "function");
+    check(4, "initial awareness is idle", tC.getAwarenessState() === "idle");
+    check(4, "setAwarenessState accepts valid state", tC.setAwarenessState("focused") === true);
+    check(4, "setAwarenessState rejects invalid state", tC.setAwarenessState("bananas") === false);
+    tC.addThought("watch", "core", "perception", 6);
+    check(4, "focusAttention sets focus & intensity", tC.focusAttention("watch", 0.9) && tC.sAttentionFocus === "watch" && tC.sAttentionIntensity === 0.9);
+    check(4, "releaseAttention clears focus", tC.releaseAttention() && tC.sAttentionFocus === null);
+    for (let i = 1; i <= 9; i++) tC.addToWorkingMemory("item" + i, i / 10);
+    check(4, "working memory capped at 7 (Miller's Law)", tC.getWorkingMemory().length === 7);
+    check(4, "eviction removes lowest salience", !tC.getWorkingMemory().includes("item1") && !tC.getWorkingMemory().includes("item2"));
+    tC.addToWorkingMemory("item9", 0.2);
+    check(4, "re-adding refreshes, keeps max salience", tC.sWorkingMemory.find(w => w.item === "item9").salience === 0.9);
+    tC.pushContext("forest"); tC.pushContext("cave");
+    check(4, "context stack tracks nesting", tC.currentContext() === "cave");
+    check(4, "popContext unwinds", tC.popContext() === "cave" && tC.currentContext() === "forest");
+    const tEmpty = new ConsciousnessStack();
+    check(4, "popContext on empty returns VOID", tEmpty.popContext() === "VOID");
+    const tRes = tC.executeWithConsciousness("watch");
+    check(4, "executeWithConsciousness fires thought", tRes === "watch fired");
+    check(4, "consciousness execution updates attention & WM", tC.sAttentionFocus === "watch" && tC.getWorkingMemory().includes("watch"));
+    check(4, "consciousReflection enters reflective state", Array.isArray(tC.consciousReflection()) && tC.getAwarenessState() === "reflective");
+  }
+
+  /* ---- Phase 5: LearningStack ---- */
+  {
+    const tL = new LearningStack();
+    check(5, "inherits ConsciousnessStack", typeof tL.focusAttention === "function");
+    check(5, "recordExperience stores history", tL.recordExperience("saw food", "approached", 1) && tL.sLearningHistory.length === 1);
+    check(5, "experience enters consolidation queue", tL.getConsolidationQueue().length === 1);
+    tL.addThought("cue", "learn", "signal", 5);
+    tL.addThought("act", "learn", "action", 5);
+    tL.addSynapse("cue", "act", 0.5);
+    tL.reinforce("cue", "act", 1);
+    check(5, "positive reward strengthens synapse", tL.getSynapses("cue")[0].weight > 0.5);
+    tL.reinforce("cue", "act", -1);
+    tL.reinforce("cue", "act", -1);
+    check(5, "negative reward weakens synapse", tL.getSynapses("cue")[0].weight < 0.55);
+    tL.addThought("newAct", "learn", "action", 5);
+    check(5, "reinforcement can create new synapse", tL.reinforce("cue", "newAct", 1) === true && tL.getSynapses("cue").length === 2);
+    check(5, "reinforce fails for unknown thoughts", tL.reinforce("cue", "ghost", 1) === false);
+    tL.observePattern(["a", "b", "c"]);
+    tL.observePattern(["a", "b", "c"]);
+    check(5, "pattern below threshold not yet known", tL.getKnownPatterns(3).length === 0);
+    tL.observePattern(["a", "b", "c"]);
+    check(5, "pattern recognized at threshold", tL.getKnownPatterns(3).length === 1 && tL.getKnownPatterns(3)[0].count === 3);
+    check(5, "observePattern rejects empty", tL.observePattern([]) === false);
+  }
+
+  /* ---- Phase 6: MemoryStack ---- */
+  {
+    const tM = new MemoryStack();
+    check(6, "inherits LearningStack", typeof tM.reinforce === "function");
+    const tId = tM.storeEpisode("met a fox", "forest", 0.8);
+    check(6, "storeEpisode returns id", tId === 1);
+    tM.storeEpisode("crossed a river", "forest", 0.4);
+    tM.storeEpisode("met a bear", "cave", 0.9);
+    check(6, "recallEpisodes matches by content", tM.recallEpisodes("fox").length === 1);
+    check(6, "recallEpisodes matches by context", tM.recallEpisodes("forest").length === 2);
+    const tBefore = tM.recallEpisodes("river")[0].strength;
+    const tAfter = tM.recallEpisodes("river")[0].strength;
+    check(6, "recall strengthens memory (rehearsal)", tAfter > tBefore);
+    check(6, "recentEpisodes returns newest first", tM.recentEpisodes(2)[0].event === "met a bear");
+    tM.learnFact("fox", "isA", "animal");
+    tM.learnFact("animal", "isA", "livingThing");
+    tM.learnFact("fox", "livesIn", "forest");
+    check(6, "queryFacts returns stored relations", tM.queryFacts("fox").length === 2);
+    const tInf = tM.inferFacts("fox");
+    check(6, "inference derives transitive isA", tInf.some(f => f.target === "livingThing" && f.inferred));
+    check(6, "queryFacts empty for unknown concept", tM.queryFacts("unicorn").length === 0);
+    let tProf = 0;
+    for (let i = 0; i < 12; i++) tProf = tM.practiceSkill("archery");
+    check(6, "practice raises proficiency", tProf > 0.8);
+    check(6, "skill automates past threshold", tM.getSkill("archery").automated === true);
+    tM.addToWorkingMemory("importantThing", 0.9);
+    tM.recordExperience("stimulus", "response", 0.5);
+    const tCount = tM.consolidateMemories();
+    check(6, "consolidation transfers WM + experiences to episodic", tCount >= 2);
+    check(6, "consolidation drains queue", tM.getConsolidationQueue().length === 0);
+    const tM2 = new MemoryStack();
+    tM2.storeEpisode("trivial detail", "nowhere", 0.0);
+    tM2.sEpisodicMemory[0].strength = 0.06;
+    tM2.decayMemories();
+    check(6, "weak unimportant memories are forgotten", tM2.sEpisodicMemory.length === 0);
+    const tStats = tM.memoryStats();
+    check(6, "memoryStats reports all systems", tStats.episodic > 0 && tStats.semantic > 0 && tStats.procedural === 1);
+  }
+
+  /* ---- Phase 7: EmotionStack ---- */
+  {
+    const tE = new EmotionStack();
+    check(7, "inherits MemoryStack", typeof tE.storeEpisode === "function");
+    check(7, "baseline mood is neutral", tE.currentMood().label === "neutral");
+    tE.feelEmotion("joy", 0.8, 0.6, 0.4);
+    check(7, "positive emotion raises valence", tE.sValence > 0.2);
+    check(7, "mood classifies excited quadrant", tE.currentMood().label === "excited");
+    check(7, "active emotions listed", tE.getActiveEmotions().some(e => e.name === "joy"));
+    const tE2 = new EmotionStack();
+    tE2.feelEmotion("fear", 0.9, -0.6, 0.5);
+    check(7, "negative arousing emotion → agitated", tE2.currentMood().label === "agitated");
+    const tVBefore = tE2.sValence;
+    for (let i = 0; i < 25; i++) tE2.decayEmotions();
+    check(7, "emotions decay toward baseline", tE2.sValence > tVBefore && tE2.getActiveEmotions().length === 0);
+    const tE3 = new EmotionStack();
+    tE3.feelEmotion("thrill", 1, 0.5, 0.6);
+    check(7, "emotional arousal boosts memory importance", tE3.emotionalImportance(0.4) > 0.4);
+    check(7, "importance stays clamped to 1", tE3.emotionalImportance(0.95) <= 1);
+  }
+
+  /* ---- Phase 8: VirtualMind ---- */
+  {
+    const tV = new VirtualMind("TestMind");
+    check(8, "inherits full chain", typeof tV.feelEmotion === "function" && typeof tV.vmPush === "function");
+    check(8, "mind seeds innate thoughts", tV.sThoughtRegistry.size >= 7);
+    const tP = tV.perceive("The bright forest is beautiful and calm today");
+    check(8, "perception extracts concepts", tP.concepts.includes("forest"));
+    check(8, "perception filters stop words", !tP.concepts.includes("the"));
+    check(8, "positive stimulus yields positive valence", tP.valence > 0);
+    const tPNeg = tV.perceive("Danger! A terrible fire, run now!");
+    check(8, "negative stimulus yields negative valence", tPNeg.valence < 0);
+    check(8, "urgent stimulus yields arousal", tPNeg.arousal > 0.3);
+    const tOut = tV.processStimulus("I love walking in the beautiful forest");
+    check(8, "processStimulus returns a response", typeof tOut.response === "string" && tOut.response.length > 0);
+    check(8, "cognitive cycle produces a full trace", tOut.trace.some(s => s.stage === "perceive") && tOut.trace.some(s => s.stage === "respond"));
+    check(8, "stimulus creates acquired thoughts", tV.hasThought("about:forest"));
+    check(8, "stimulus stored as episode", tV.sEpisodicMemory.some(e => e.event.includes("forest")));
+    check(8, "concepts enter working memory", tV.getWorkingMemory().includes("forest"));
+    tV.processStimulus("the forest river is calm");
+    const tOut3 = tV.processStimulus("I walked to the forest again");
+    check(8, "later stimuli recall earlier episodes", tOut3.trace.some(s => s.stage === "recall"));
+    check(8, "co-occurring concepts wire together (Hebbian)", tV.getSynapses("about:love").length + tV.getSynapses("about:walking").length > 0);
+    check(8, "conversation skill accrues practice", tV.getSkill("conversation").practiced === 3);
+    const tIdle = tV.idleCycle();
+    check(8, "idle cycle produces spontaneous thought", tIdle !== null && typeof tIdle.thought === "string");
+    check(8, "mindSummary reports integrated state", (() => { const s = tV.mindSummary(); return s.cycles >= 4 && s.thoughts > 7 && typeof s.mood.label === "string"; })());
+
+    /* -- persistence & reset -- */
+    tV.learnFact("forest", "isA", "place");
+    tV.practiceSkill("navigation");
+    const tJson = tV.exportState();
+    check(8, "exportState produces valid JSON", (() => { try { return JSON.parse(tJson).format === "VirtualMindState"; } catch (e) { return false; } })());
+    const tClone = new VirtualMind("Empty");
+    check(8, "importState accepts exported JSON", tClone.importState(tJson) === true);
+    check(8, "importState rejects invalid JSON", tClone.importState("{not json") === false);
+    check(8, "importState rejects foreign format", tClone.importState('{"format":"other"}') === false);
+    check(8, "import restores mind name", tClone.sMindName === "TestMind");
+    check(8, "import restores thoughts and synapses", (() => {
+      const a = tV.mindSummary(), b = tClone.mindSummary();
+      return a.thoughts === b.thoughts && a.synapses === b.synapses;
+    })());
+    check(8, "import restores episodic memories", tClone.sEpisodicMemory.length === tV.sEpisodicMemory.length);
+    check(8, "import restores semantic facts", tClone.queryFacts("forest").some(f => f.target === "place"));
+    check(8, "import restores procedural skills", tClone.getSkill("navigation") !== null && tClone.getSkill("navigation").practiced === tV.getSkill("navigation").practiced);
+    check(8, "import restores working memory & mood", tClone.getWorkingMemory().length === tV.getWorkingMemory().length && Math.abs(tClone.sValence - tV.sValence) < 1e-9);
+    check(8, "restored thoughts remain executable", tClone.doThought(tClone.getThoughtList()[0]) !== "unhandled");
+    check(8, "restored mind can process new stimuli", typeof tClone.processStimulus("hello again forest").response === "string");
+    tClone.resetMind(true);
+    check(8, "resetMind returns to newborn state", (() => {
+      const s = tClone.mindSummary();
+      return s.thoughts === 7 && s.episodic === 0 && s.semantic === 0 && s.procedural === 0 && s.cycles === 0 && s.mood.label === "neutral";
+    })());
+    check(8, "reset mind is fully functional", typeof tClone.processStimulus("a fresh start").response === "string");
+  }
+
+  const tPassed = tResults.filter(r => r.pass).length;
+  return { results: tResults, passed: tPassed, total: tResults.length };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { runVirtualMindTests };
+}
+
+</script>
+<script>
+/* ============================================================================
+   UI LAYER — binds the VirtualMind instance to the instrument panel
+   ========================================================================== */
+(function () {
+  "use strict";
+  const gMind = new VirtualMind("Aurel");
+  window.mind = gMind; // exposed for console experimentation
+
+  /* ---------- helpers ---------- */
+  function el(pId) { return document.getElementById(pId); }
+  function esc(pS) {
+    return String(pS).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll("nav button[data-tab]").forEach(function (pBtn) {
+    pBtn.addEventListener("click", function () {
+      document.querySelectorAll("nav button[data-tab]").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tabpage").forEach(p => p.classList.remove("active"));
+      pBtn.classList.add("active");
+      el("page-" + pBtn.dataset.tab).classList.add("active");
+      if (pBtn.dataset.tab === "memory") renderMemoryTab();
+    });
+  });
+
+  /* ---------- themes ---------- */
+  // Canvas colors are given as "r,g,b" triplets so alpha can vary per stroke.
+  const gThemeOrder = ["dusk", "green", "light", "contrast"];
+  const gThemeInfo = {
+    dusk:     { label: "Dusk",           synapse: "140,154,250", attention: "238,190,110", core: "140,154,250", acquired: "111,212,185", label_rgb: "170,177,204" },
+    green:    { label: "Green console",  synapse: "53,224,107",  attention: "255,176,0",   core: "86,252,134",  acquired: "141,255,188", label_rgb: "60,209,104" },
+    light:    { label: "Light",          synapse: "58,74,196",   attention: "165,111,16",  core: "58,74,196",   acquired: "14,124,99",   label_rgb: "77,84,112" },
+    contrast: { label: "High contrast",  synapse: "0,217,255",   attention: "255,212,0",   core: "0,217,255",   acquired: "0,230,118",   label_rgb: "255,255,255" }
+  };
+  let gThemeIndex = 0;
+  let gPal = gThemeInfo.dusk;
+  function applyTheme(pName) {
+    document.body.dataset.theme = pName;
+    gPal = gThemeInfo[pName];
+    el("btn-theme").textContent = "Theme: " + gPal.label;
+  }
+  el("btn-theme") && el("btn-theme").addEventListener("click", function () {
+    gThemeIndex = (gThemeIndex + 1) % gThemeOrder.length;
+    applyTheme(gThemeOrder[gThemeIndex]);
+  });
+
+  /* ---------- event log ---------- */
+  const gLog = el("eventlog");
+  function logLine(pStage, pText) {
+    const tDiv = document.createElement("div");
+    const tTime = new Date().toLocaleTimeString([], { hour12: false });
+    tDiv.innerHTML = '<span class="t">' + tTime + '</span> <span class="stage-' + pStage + '">[' + pStage + '] ' + esc(pText) + "</span>";
+    gLog.appendChild(tDiv);
+    while (gLog.children.length > 200) gLog.removeChild(gLog.firstChild);
+    gLog.scrollTop = gLog.scrollHeight;
+  }
+
+  /* ---------- dashboard refresh ---------- */
+  function refreshDashboard() {
+    const tS = gMind.mindSummary();
+    el("v-cycles").textContent = tS.cycles;
+    el("v-awareness").textContent = tS.awareness;
+    el("v-thoughts").textContent = tS.thoughts;
+    el("v-synapses").textContent = tS.synapses;
+    el("v-mood").textContent = tS.mood.label;
+    el("c-awareness").textContent = tS.awareness;
+    el("c-attention").textContent = tS.attention ? tS.attention.replace("about:", "") : "—";
+    el("c-intensity").textContent = tS.attentionIntensity.toFixed(2);
+    el("c-context").textContent = gMind.currentContext();
+    el("m-episodic").textContent = tS.episodic;
+    el("m-semantic").textContent = tS.semantic;
+    el("m-procedural").textContent = tS.procedural;
+    el("m-patterns").textContent = tS.patterns;
+
+    // working memory slots
+    const tWm = gMind.sWorkingMemory.slice().sort((a, b) => b.salience - a.salience);
+    let tHtml = "";
+    for (let i = 0; i < gMind.sWMCapacity; i++) {
+      if (tWm[i]) {
+        tHtml += '<div class="wm-slot filled">' + esc(tWm[i].item) +
+                 ' <span class="sal">' + tWm[i].salience.toFixed(2) + "</span></div>";
+      } else {
+        tHtml += '<div class="wm-slot">empty</div>';
+      }
+    }
+    el("wm-slots").innerHTML = tHtml;
+
+    // mood gauges: valence is bidirectional from center
+    const tV = tS.mood.valence, tA = tS.mood.arousal;
+    el("g-valence").textContent = tV.toFixed(2);
+    el("g-arousal").textContent = tA.toFixed(2);
+    const tVFill = el("valence-fill");
+    if (tV >= 0) { tVFill.style.left = "50%"; tVFill.style.width = (tV * 50) + "%"; tVFill.style.background = "var(--memory)"; }
+    else { tVFill.style.left = (50 + tV * 50) + "%"; tVFill.style.width = (-tV * 50) + "%"; tVFill.style.background = "var(--negative)"; }
+    el("arousal-fill").style.width = (tA * 100) + "%";
+    el("emotion-tags").innerHTML = tS.emotions.map(e =>
+      '<span class="emotion-tag">' + esc(e.name) + " " + e.intensity.toFixed(2) + "</span>").join("");
+  }
+
+  /* ---------- memory tab ---------- */
+  function renderMemoryTab() {
+    const tEp = gMind.sEpisodicMemory.slice().reverse().slice(0, 40);
+    el("list-episodic").innerHTML = tEp.length ? tEp.map(function (e) {
+      return '<div class="mem-item">' + esc(e.event) +
+        '<div class="meta">' + new Date(e.at).toLocaleTimeString() +
+        " · importance " + e.importance.toFixed(2) +
+        ' · strength <span class="strength-bar" style="width:' + Math.round(e.strength * 40) + 'px"></span> ' + e.strength.toFixed(2) +
+        (e.recalls ? " · recalled ×" + e.recalls : "") + "</div></div>";
+    }).join("") : '<div class="mem-item">No episodes yet.</div>';
+
+    const tFacts = [];
+    for (const tConcept of gMind.sSemanticMemory.keys()) {
+      for (const tF of gMind.queryFacts(tConcept)) tFacts.push(tF);
+    }
+    el("list-semantic").innerHTML = tFacts.length ? tFacts.slice(-40).reverse().map(f =>
+      '<div class="mem-item"><code style="color:var(--memory)">' + esc(f.concept) + "</code> —" +
+      esc(f.relation) + "→ <code style=\"color:var(--synapse)\">" + esc(f.target) + "</code></div>"
+    ).join("") : '<div class="mem-item">No facts learned yet.</div>';
+
+    const tSkills = Array.from(gMind.sProceduralMemory.entries());
+    el("list-procedural").innerHTML = tSkills.length ? tSkills.map(function (pPair) {
+      const tName = pPair[0], tSk = pPair[1];
+      return '<div class="mem-item">' + esc(tName) +
+        '<div class="meta">proficiency ' + tSk.proficiency.toFixed(2) +
+        " · practiced ×" + tSk.practiced + (tSk.automated ? " · automated" : "") + "</div></div>";
+    }).join("") : '<div class="mem-item">No skills practiced yet.</div>';
+
+    const tPats = Array.from(gMind.sPatternLibrary.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 40);
+    el("list-patterns").innerHTML = tPats.length ? tPats.map(function (pPair) {
+      return '<div class="mem-item">' + esc(pPair[0]) + '<div class="meta">seen ×' + pPair[1].count +
+        (pPair[1].count >= 3 ? " · learned" : "") + "</div></div>";
+    }).join("") : '<div class="mem-item">No patterns yet. Patterns form after a concept sequence repeats 3 times.</div>';
+  }
+
+  /* ---------- ThoughtWeb canvas ---------- */
+  const gCanvas = el("thoughtweb");
+  const gCtx = gCanvas.getContext("2d");
+  const gNodes = new Map(); // name → {x, y, vx, vy, flash}
+  const gReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function syncNodes() {
+    const tW = gCanvas.width, tH = gCanvas.height;
+    for (const tName of gMind.getThoughtList()) {
+      if (!gNodes.has(tName)) {
+        gNodes.set(tName, {
+          x: tW * 0.15 + Math.random() * tW * 0.7,
+          y: tH * 0.15 + Math.random() * tH * 0.7,
+          vx: 0, vy: 0, flash: 0
+        });
+      }
+    }
+    for (const tName of gNodes.keys()) {
+      if (!gMind.hasThought(tName)) gNodes.delete(tName);
+    }
+  }
+
+  function resizeCanvas() {
+    const tRect = gCanvas.parentElement.getBoundingClientRect();
+    gCanvas.width = Math.max(200, tRect.width);
+    gCanvas.height = Math.max(160, tRect.height);
+  }
+  window.addEventListener("resize", resizeCanvas);
+
+  function stepPhysics() {
+    const tW = gCanvas.width, tH = gCanvas.height;
+    const tNames = Array.from(gNodes.keys());
+    // gentle repulsion + synapse springs + drift home
+    for (let i = 0; i < tNames.length; i++) {
+      const tA = gNodes.get(tNames[i]);
+      for (let j = i + 1; j < tNames.length; j++) {
+        const tB = gNodes.get(tNames[j]);
+        let tDx = tB.x - tA.x, tDy = tB.y - tA.y;
+        let tD2 = tDx * tDx + tDy * tDy + 0.01;
+        if (tD2 < 22000) {
+          const tF = 260 / tD2;
+          tA.vx -= tDx * tF; tA.vy -= tDy * tF;
+          tB.vx += tDx * tF; tB.vy += tDy * tF;
+        }
+      }
+    }
+    for (const [tSource, tTargets] of gMind.sSynapseNetwork) {
+      const tA = gNodes.get(tSource);
+      if (!tA) continue;
+      for (const [tTarget, tWeight] of tTargets) {
+        const tB = gNodes.get(tTarget);
+        if (!tB) continue;
+        const tDx = tB.x - tA.x, tDy = tB.y - tA.y;
+        const tDist = Math.sqrt(tDx * tDx + tDy * tDy) + 0.01;
+        const tPull = (tDist - 120) * 0.0009 * (0.4 + tWeight);
+        tA.vx += tDx * tPull; tA.vy += tDy * tPull;
+        tB.vx -= tDx * tPull; tB.vy -= tDy * tPull;
+      }
+    }
+    for (const tN of gNodes.values()) {
+      tN.vx += (tW / 2 - tN.x) * 0.0004;
+      tN.vy += (tH / 2 - tN.y) * 0.0004;
+      tN.vx *= 0.86; tN.vy *= 0.86;
+      tN.x += tN.vx; tN.y += tN.vy;
+      tN.x = Math.max(24, Math.min(tW - 24, tN.x));
+      tN.y = Math.max(24, Math.min(tH - 24, tN.y));
+      if (tN.flash > 0) tN.flash -= 0.03;
+    }
+  }
+
+  let gPulse = 0;
+  function draw() {
+    const tW = gCanvas.width, tH = gCanvas.height;
+    gCtx.clearRect(0, 0, tW, tH);
+    gPulse += gReducedMotion ? 0 : 0.05;
+
+    // synapses
+    for (const [tSource, tTargets] of gMind.sSynapseNetwork) {
+      const tA = gNodes.get(tSource);
+      if (!tA) continue;
+      for (const [tTarget, tWeight] of tTargets) {
+        const tB = gNodes.get(tTarget);
+        if (!tB) continue;
+        gCtx.strokeStyle = "rgba(" + gPal.synapse + "," + (0.15 + tWeight * 0.5) + ")";
+        gCtx.lineWidth = 0.5 + tWeight * 1.8;
+        gCtx.beginPath();
+        gCtx.moveTo(tA.x, tA.y);
+        gCtx.lineTo(tB.x, tB.y);
+        gCtx.stroke();
+      }
+    }
+
+    // nodes
+    const tFocus = gMind.sAttentionFocus;
+    for (const [tName, tN] of gNodes) {
+      const tThought = gMind.getThought(tName);
+      const tR = 4 + Math.min(6, (tThought ? tThought.priority : 5) * 0.6);
+      // attention halo
+      if (tName === tFocus && gMind.sAttentionIntensity > 0.05) {
+        const tHalo = tR + 8 + Math.sin(gPulse) * 3 * gMind.sAttentionIntensity;
+        gCtx.beginPath();
+        gCtx.arc(tN.x, tN.y, tHalo, 0, Math.PI * 2);
+        gCtx.strokeStyle = "rgba(" + gPal.attention + "," + (0.4 + gMind.sAttentionIntensity * 0.4) + ")";
+        gCtx.lineWidth = 2;
+        gCtx.stroke();
+      }
+      const tCore = tThought && tThought.package === "core";
+      gCtx.beginPath();
+      gCtx.arc(tN.x, tN.y, tR, 0, Math.PI * 2);
+      if (tN.flash > 0) {
+        gCtx.fillStyle = "rgba(" + gPal.attention + "," + Math.min(1, 0.4 + tN.flash) + ")";
+      } else {
+        gCtx.fillStyle = "rgba(" + (tCore ? gPal.core : gPal.acquired) + ",0.9)";
+      }
+      gCtx.fill();
+      // label
+      gCtx.fillStyle = "rgba(" + gPal.label_rgb + ",0.95)";
+      gCtx.font = "10px ui-monospace, Menlo, monospace";
+      gCtx.textAlign = "center";
+      gCtx.fillText(tName.replace("about:", ""), tN.x, tN.y - tR - 5);
+    }
+  }
+
+  function animate() {
+    syncNodes();
+    stepPhysics();
+    draw();
+    requestAnimationFrame(animate);
+  }
+
+  gCanvas.addEventListener("click", function (pEvt) {
+    const tRect = gCanvas.getBoundingClientRect();
+    const tX = (pEvt.clientX - tRect.left) * (gCanvas.width / tRect.width);
+    const tY = (pEvt.clientY - tRect.top) * (gCanvas.height / tRect.height);
+    for (const [tName, tN] of gNodes) {
+      const tDx = tX - tN.x, tDy = tY - tN.y;
+      if (tDx * tDx + tDy * tDy < 250) {
+        gMind.executeWithConsciousness(tName);
+        logLine("think", "fired by hand: " + tName);
+        refreshDashboard();
+        return;
+      }
+    }
+  });
+
+  /* ---------- mind event hooks ---------- */
+  gMind.on("thoughtFired", function (pD) {
+    const tN = gNodes.get(pD.name);
+    if (tN) tN.flash = 1;
+  });
+  gMind.on("skillAutomated", pD => logLine("learn", "skill automated: " + pD.skill));
+  gMind.on("patternLearned", pD => logLine("learn", "pattern learned: " + pD.pattern));
+  gMind.on("memoriesForgotten", pD => logLine("idle", pD.count + " weak memor" + (pD.count === 1 ? "y" : "ies") + " faded"));
+  gMind.on("consolidated", pD => logLine("recall", "consolidated " + pD.count + " item(s) into long-term memory"));
+
+  /* ---------- stimulus input ---------- */
+  const gVoice = el("mind-voice");
+  function sendStimulus() {
+    const tInput = el("stimulus");
+    const tText = tInput.value.trim();
+    if (!tText) return;
+    tInput.value = "";
+    logLine("perceive", "stimulus: " + tText);
+    const tOut = gMind.processStimulus(tText);
+    for (const tStep of tOut.trace) {
+      if (tStep.stage !== "respond") logLine(tStep.stage, tStep.detail);
+    }
+    gVoice.textContent = tOut.response;
+    gVoice.classList.remove("empty");
+    logLine("respond", tOut.response);
+    refreshDashboard();
+  }
+  el("btn-send").addEventListener("click", sendStimulus);
+  el("stimulus").addEventListener("keydown", function (pEvt) {
+    if (pEvt.key === "Enter") sendStimulus();
+  });
+
+  /* ---------- consolidate & ruminate ---------- */
+  el("btn-consolidate").addEventListener("click", function () {
+    gMind.setAwarenessState("reflective");
+    const tCount = gMind.consolidateMemories();
+    gMind.clearWorkingMemory();
+    logLine("recall", "sleep: consolidated " + tCount + " item(s), working memory cleared");
+    refreshDashboard();
+  });
+
+  let gIdleTimer = null;
+  el("btn-idle").addEventListener("click", function () {
+    if (gIdleTimer) {
+      clearInterval(gIdleTimer);
+      gIdleTimer = null;
+      this.textContent = "Auto-ruminate: off";
+      this.classList.remove("on");
+    } else {
+      gIdleTimer = setInterval(function () {
+        const tOut = gMind.idleCycle();
+        if (tOut && tOut.musing) {
+          logLine("idle", tOut.musing);
+          gVoice.textContent = tOut.musing.replace(/^…/, "");
+          gVoice.classList.remove("empty");
+        }
+        refreshDashboard();
+      }, 2600);
+      this.textContent = "Auto-ruminate: on";
+      this.classList.add("on");
+      logLine("idle", "rumination begins — the mind thinks on its own");
+    }
+  });
+
+  /* ---------- save / load / reset ---------- */
+  el("btn-save").addEventListener("click", function () {
+    const tJson = gMind.exportState();
+    const tBlob = new Blob([tJson], { type: "application/json" });
+    const tUrl = URL.createObjectURL(tBlob);
+    const tA = document.createElement("a");
+    const tStamp = new Date().toISOString().slice(0, 10);
+    tA.href = tUrl;
+    tA.download = gMind.sMindName + "_" + tStamp + ".mind.json";
+    document.body.appendChild(tA);
+    tA.click();
+    tA.remove();
+    setTimeout(function () { URL.revokeObjectURL(tUrl); }, 2000);
+    logLine("recall", "mind saved to " + tA.download);
+  });
+
+  el("btn-load").addEventListener("click", function () {
+    el("file-load").click();
+  });
+  el("file-load").addEventListener("change", function () {
+    const tFile = this.files && this.files[0];
+    this.value = "";
+    if (!tFile) return;
+    const tReader = new FileReader();
+    tReader.onload = function () {
+      if (gMind.importState(tReader.result)) {
+        gNodes.clear(); // rebuild the web layout for the restored thoughts
+        gVoice.textContent = gMind.sLastResponse || "The mind stirs, remembering.";
+        gVoice.classList.remove("empty");
+        logLine("recall", "mind restored: " + gMind.sThoughtRegistry.size + " thoughts, " +
+          gMind.sEpisodicMemory.length + " episodic memories");
+        refreshDashboard();
+      } else {
+        logLine("perceive", "load failed — that file is not a saved Virtual Mind state");
+      }
+    };
+    tReader.onerror = function () { logLine("perceive", "load failed — could not read the file"); };
+    tReader.readAsText(tFile);
+  });
+
+  el("btn-reset").addEventListener("click", function () {
+    if (!window.confirm("Reset the mind? All memories, learning, synapses, and mood will be erased. Save first if you want to keep this mind.")) return;
+    if (gIdleTimer) { clearInterval(gIdleTimer); gIdleTimer = null; el("btn-idle").textContent = "Auto-ruminate: off"; el("btn-idle").classList.remove("on"); }
+    gMind.resetMind(true);
+    gMind.pushContext("conversation");
+    gNodes.clear();
+    gVoice.textContent = "The mind is quiet. Say something to it.";
+    gVoice.classList.add("empty");
+    gLog.innerHTML = "";
+    logLine("perceive", "mind reset — " + gMind.sThoughtRegistry.size + " innate thoughts, all memories erased");
+    refreshDashboard();
+  });
+
+  /* ---------- tests tab ---------- */
+  el("btn-runtests").addEventListener("click", function () {
+    const tOut = runVirtualMindTests({
+      VMStack, ActivityStack, ThoughtStack, ConsciousnessStack,
+      LearningStack, MemoryStack, EmotionStack, VirtualMind
+    });
+    const tPhaseNames = {
+      1: "Phase 1 — VMStack", 2: "Phase 2 — ActivityStack", 3: "Phase 3 — ThoughtStack",
+      4: "Phase 4 — ConsciousnessStack", 5: "Phase 5 — LearningStack",
+      6: "Phase 6 — MemoryStack", 7: "Phase 7 — EmotionStack", 8: "Phase 8 — VirtualMind"
+    };
+    let tHtml = '<div class="test-summary' + (tOut.passed === tOut.total ? " allpass" : "") + '">' +
+      tOut.passed + " / " + tOut.total + " tests passed</div>";
+    let tLastPhase = 0;
+    for (const tR of tOut.results) {
+      if (tR.phase !== tLastPhase) {
+        tHtml += '<div class="test-phase-head">' + tPhaseNames[tR.phase] + "</div>";
+        tLastPhase = tR.phase;
+      }
+      tHtml += '<div class="test-row ' + (tR.pass ? "test-pass" : "test-fail") + '">' + esc(tR.name) + "</div>";
+    }
+    el("testresults").innerHTML = tHtml;
+  });
+
+  /* ---------- boot ---------- */
+  gMind.pushContext("conversation");
+  resizeCanvas();
+  refreshDashboard();
+  animate();
+  logLine("perceive", "mind initialized — " + gMind.sThoughtRegistry.size + " innate thoughts, awaiting stimulus");
+})();
+</script>
+</body>
+</html>
